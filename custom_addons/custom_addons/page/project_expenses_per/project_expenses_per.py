@@ -20,20 +20,22 @@ def get_data(filters=None):
 	}
 
 
-def get_conditions(filters):
-
-	conditions = ""
-
-	if filters.project:
-		conditions += f" AND project = '{filters.project}' "
-
-	if filters.supplier:
-		conditions += f" AND supplier = '{filters.supplier}' "
-
-	if filters.branch:
-		conditions += f" AND branch = '{filters.branch}' "
-
-	return conditions
+# Unused helper, disabled for security: it pasted filter values into SQL with f-strings
+# (SQL injection if reused). Use %(name)s placeholders, as get_conditions_for_timesheet does.
+# def get_conditions(filters):
+#
+# 	conditions = ""
+#
+# 	if filters.project:
+# 		conditions += f" AND project = '{filters.project}' "
+#
+# 	if filters.supplier:
+# 		conditions += f" AND supplier = '{filters.supplier}' "
+#
+# 	if filters.branch:
+# 		conditions += f" AND branch = '{filters.branch}' "
+#
+# 	return conditions
 
 
 def get_employee_timesheet(filters):

@@ -116,9 +116,17 @@ class BidTabulationDiscussion(Document):
 				parent = frappe.get_doc("Supplier Quotation", record.parent_name)
 				self.db_set("supplier_quotation",parent.name)
 
+def _check_bid_tabulation_access():
+	"""Supplier rates, quotations and PO history are only for users who can read
+	Bid Tabulation Discussion (internal purchase, projects and accounts roles).
+	Blocks supplier portal users and anyone else from calling these directly."""
+	frappe.has_permission("Bid Tabulation Discussion", "read", throw=True)
+
+
 @frappe.whitelist()
 def set_supplier_quotation(request_for_quotation):
     # return parent name to set supplier quotation 
+	_check_bid_tabulation_access()
 	doc = frappe.db.sql("""
 	SELECT
 		sqi.name AS item_name,
@@ -139,6 +147,7 @@ def set_supplier_quotation(request_for_quotation):
 @frappe.whitelist()
 def fetch_attachments_and_display(request_for_quotation):
     # fetch attachments from supplier quotation and display
+	_check_bid_tabulation_access()
 	doc = frappe.db.sql("""
 		SELECT
 			sqi.name AS item_name,
@@ -213,12 +222,14 @@ def fetch_attachments_and_display(request_for_quotation):
 @frappe.whitelist()
 def get_supplier_options(docname):
     # return supplier 
+	_check_bid_tabulation_access()
 	doc = frappe.get_doc("Request for Quotation", docname)
 	return [row.supplier for row in doc.suppliers]
 
 @frappe.whitelist()
 def get_supplier_details(docname):
     # get all details of supplier
+	_check_bid_tabulation_access()
 	rfq_doc = frappe.get_doc("Request for Quotation", docname)
 
 	processed_suppliers = set()
@@ -356,6 +367,7 @@ def make_quotation(source_name, target_doc=None):
 @frappe.whitelist()
 def set_supplier_quotation_value(request_for_quotation,supplier):
     # return parent name to set supplier quotation value
+	_check_bid_tabulation_access()
 	doc = frappe.db.sql("""
 		SELECT
 			sq.name AS parent_name,
@@ -377,6 +389,7 @@ def set_supplier_quotation_value(request_for_quotation,supplier):
 
 @frappe.whitelist()
 def get_last_po_for_item(item_code):
+    _check_bid_tabulation_access()
     settings_list = frappe.get_all(
         "Price Settings",           
         fields=["limit_for_last_fetched_po"],

@@ -360,7 +360,9 @@ def get_conditions(filters):
 # ---------------------------------------------------------------------------
 # Approval Method - Mark timesheets as approved
 # ---------------------------------------------------------------------------
-@frappe.whitelist()
+# @frappe.whitelist()
+# POST only: a GET link opened by a General manager could otherwise approve timesheets without the confirm dialog.
+@frappe.whitelist(methods=["POST"])
 def approve_timesheets(filters):
 	"""
 	Approve all Timesheets matching the given filters.
@@ -374,6 +376,11 @@ def approve_timesheets(filters):
 	if isinstance(filters, str):
 		import json
 		filters = json.loads(filters)
+
+	# Security: same rule as the Approval button. Without Year and Month the search
+	# matched every timesheet (WHERE 1=1).
+	if not filters.get("year") or not filters.get("month"):
+		frappe.throw(_("Please select Year and Month before approving."))
 	
 	# Build conditions to find matching timesheets
 	conditions = []

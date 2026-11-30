@@ -2,10 +2,17 @@
 # For license information, please see license.txt
 
 import frappe
+from custom_addons.custom_addons.report.report_access import get_own_employee_if_self_service_only
 
 def execute(filters=None):
     if not filters:
         filters = {}
+
+    # Security: users who can open this report only as Employee always see their own
+    # record, even if they type another employee in the filter.
+    own_employee = get_own_employee_if_self_service_only("Submitted Settled Petty Cash per Employee")
+    if own_employee is not None:
+        filters["employee"] = own_employee or "__no_employee__"
 
     if not filters.get("employee"):
         emp = frappe.db.get_value("Employee", {"user_id": frappe.session.user}, "name")

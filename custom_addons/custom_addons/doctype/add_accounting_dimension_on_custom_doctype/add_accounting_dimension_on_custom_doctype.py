@@ -1004,7 +1004,7 @@ def _remove_dimension_fields_for_target(target_dt, fieldnames):
     return removed_count
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def add_dimensions_for_custom_doctypes(doctypes=None, doctype_configs=None):
     """
     Reads doctypes from the single doctype
@@ -1031,6 +1031,7 @@ def add_dimensions_for_custom_doctypes(doctypes=None, doctype_configs=None):
         parent). The generated Client Script contains ONLY child-table
         logic.
     """
+    frappe.only_for("System Manager")
     doctype_config = _get_doctype_config()
     doctype_config.update(_load_doctype_config_overrides(doctype_configs))
 
@@ -1175,7 +1176,7 @@ def _get_accounting_dimension_fieldnames():
     )
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def remove_dimensions_for_custom_doctypes(doctypes=None, doctype_configs=None):
     """
     Removes accounting dimension custom fields from configured doctypes.
@@ -1184,6 +1185,7 @@ def remove_dimensions_for_custom_doctypes(doctypes=None, doctype_configs=None):
     determine whether fields live on the parent, the child table, or
     both, and removes them from exactly those doctypes.
     """
+    frappe.only_for("System Manager")
     doctype_config = _get_doctype_config()
     doctype_config.update(_load_doctype_config_overrides(doctype_configs))
 

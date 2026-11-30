@@ -30,9 +30,13 @@ def get_family_members(employee):
     )
 
 
-@frappe.whitelist()
+# @frappe.whitelist()
+# POST only: a GET link could run this as the logged-in user without the anti-forgery (CSRF) check.
+@frappe.whitelist(methods=["POST"])
 def inform_medical_insurance(docname):
     doc = frappe.get_doc("Medical Insurance Request", docname)
+    # Security: the caller must be able to read this request.
+    doc.check_permission("read")
 
     if doc.docstatus != 1:
         frappe.throw(_("Only submitted requests can be informed."))

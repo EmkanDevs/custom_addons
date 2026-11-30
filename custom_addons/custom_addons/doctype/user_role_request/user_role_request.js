@@ -363,22 +363,24 @@ function send_email_to_approver(frm) {
     frappe.call({
         method: "custom_addons.custom_addons.doctype.user_role_request.user_role_request.send_approval_email",
         args: {
-            doc: frm.doc
+            // doc: frm.doc
+            docname: frm.doc.name
         },
     });
 }
 
 function send_email_to_system_manager(frm) {
-    // Get approved roles
-    const approved_roles = (frm.doc.role_request_details || [])
-        .filter(row => row.approved && row.requested_role)
-        .map(row => row.requested_role);
-
+    // The server works out the approved roles from the saved request.
+    // // Get approved roles
+    // const approved_roles = (frm.doc.role_request_details || [])
+    //     .filter(row => row.approved && row.requested_role)
+    //     .map(row => row.requested_role);
     frappe.call({
         method: "custom_addons.custom_addons.doctype.user_role_request.user_role_request.send_system_manager_approval_email",
         args: {
-            doc: frm.doc,
-            roles: approved_roles
+            // doc: frm.doc,
+            // roles: approved_roles
+            docname: frm.doc.name
         },
     });
 }

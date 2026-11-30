@@ -105,9 +105,18 @@ def add(args=None, *, ignore_permissions=False):
 
 	if shared_with_users:
 		user_list = format_message_for_assign_to(shared_with_users)
-		frappe.msgprint(
-			_("Shared with the following Users with Read access:{0}").format(user_list, alert=True)
-		)
+		# frappe.msgprint(
+		# 	_("Shared with the following Users with Read access:{0}").format(user_list, alert=True)
+		# )
+		# The message now names the access actually shared above (it always said "Read").
+		if args["doctype"] == "Service Status":
+			frappe.msgprint(
+				_("Shared with the following Users with Read, Write and Submit access:{0}").format(user_list, alert=True)
+			)
+		else:
+			frappe.msgprint(
+				_("Shared with the following Users with Read and Write access:{0}").format(user_list, alert=True)
+			)
 
 	if users_with_duplicate_todo:
 		user_list = format_message_for_assign_to(users_with_duplicate_todo)

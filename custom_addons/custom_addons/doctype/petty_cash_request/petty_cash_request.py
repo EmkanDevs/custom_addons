@@ -51,6 +51,10 @@ from frappe.utils import escape_html
 
 @frappe.whitelist()
 def fetch_purchaseorder_and_expenseclaim_details(petty_cash_request):
+    # Security: the caller must be able to read this Petty Cash Request.
+    # A new, unsaved form has no record yet; nothing can be linked to it, so no check is needed.
+    if frappe.db.exists("Petty Cash Request", petty_cash_request):
+        frappe.has_permission("Petty Cash Request", "read", petty_cash_request, throw=True)
 
     purchase_receipt = frappe.get_all(
         "Purchase Receipt",
@@ -140,7 +144,9 @@ def fetch_purchaseorder_and_expenseclaim_details(petty_cash_request):
 
     return html_content
 
-@frappe.whitelist()
+# @frappe.whitelist()
+# POST only: a GET link could run this as the logged-in user without the anti-forgery (CSRF) check.
+@frappe.whitelist(methods=["POST"])
 def set_petty_cash(data, purchase_receipts):
     import json
 
@@ -163,7 +169,9 @@ def set_petty_cash(data, purchase_receipts):
 
     return True
             
-@frappe.whitelist()
+# @frappe.whitelist()
+# POST only: a GET link could run this as the logged-in user without the anti-forgery (CSRF) check.
+@frappe.whitelist(methods=["POST"])
 def clear_petty_cash_request(purchase_receipt):
     try:
         doc = frappe.get_doc("Purchase Receipt", purchase_receipt)

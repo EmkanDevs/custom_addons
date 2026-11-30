@@ -646,9 +646,13 @@ class AccountingEntry(Document):
 		si._correct_payment_account = cash_bank_row.account
 		return si
 
-	@frappe.whitelist()
+	# @frappe.whitelist()  # disabled: server-side only (called from on_submit). Browser calls could post
+	#                       # invoices from a draft entry with only read access, skipping validate_balance().
 	def create_and_submit_invoice(self):
 		"""Generates, saves, submits the standard invoice on submit and links it to Accounting Entry."""
+		# Security: invoices are created only for a submitted Accounting Entry.
+		if self.docstatus != 1:
+			frappe.throw(_("Invoices can be created only from a submitted Accounting Entry."))
 		if self.tax_type == "Inward":
 			if self.purchase_invoice:
 				return {"doctype": "Purchase Invoice", "name": self.purchase_invoice}
@@ -719,6 +723,8 @@ class AccountingEntry(Document):
 def make_invoice(docname):
 	"""Returns the mapped Purchase Invoice or Sales Invoice doc as dict for client-side routing/preview."""
 	doc = frappe.get_doc("Accounting Entry", docname)
+	# Security: the caller must be able to read this Accounting Entry.
+	doc.check_permission("read")
 	if doc.tax_type == "Inward":
 		invoice = doc.make_purchase_invoice()
 	else:

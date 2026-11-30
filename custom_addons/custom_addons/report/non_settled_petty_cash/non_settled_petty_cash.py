@@ -2,9 +2,17 @@
 # For license information, please see license.txt
 
 import frappe
+from custom_addons.custom_addons.report.report_access import get_own_employee_if_self_service_only
 
 
 def execute(filters):
+    # Security: users who can open this report only as Employee see just their own petty cash.
+    own_employee = get_own_employee_if_self_service_only("Non-Settled Petty Cash")
+    if own_employee is not None:
+        filters = dict(filters or {})
+        # No linked Employee: use a value that matches nothing, so no data is shown.
+        filters["employee"] = own_employee or "__no_employee__"
+
     filters_for_data = (filters or {}).copy()
 
     columns = [
@@ -17,8 +25,10 @@ def execute(filters):
         {"label": "Net Amount", "fieldname": "net_amount", "fieldtype": "Currency", "width": 200},
     ]
 
-    data = get_grouped_data(filters_for_data)
-    summary = get_summary(filters or {})
+    # data = get_grouped_data(filters_for_data)
+    # summary = get_summary(filters or {})
+    data = get_grouped_data(filters_for_data, own_employee)
+    summary = get_summary(filters or {}, own_employee)
 
     fieldnames = []
     seen = {}
@@ -71,7 +81,8 @@ def get_data(data, filters, filters_purchase_receipt):
     return data
 
 
-def get_grouped_data(filters):
+# def get_grouped_data(filters):
+def get_grouped_data(filters, own_employee=None):
     data = [
         ["Draft", 0, 0, 0, 0, 0, 0],
         ["Approved", 0, 0, 0, 0, 0, 0],
@@ -107,11 +118,19 @@ def get_grouped_data(filters):
         data = get_data(data, f, None)
 
     if f.get("project"):
-        settled_result = frappe.db.sql("""
+        # settled_result = frappe.db.sql("""
+        #     SELECT SUM(balances) AS total_settled
+        #     FROM `tabPetty Cash Settled`
+        #     WHERE project = %(project)s
+        # """, {"project": f.get("project")}, as_dict=True)
+        settled_conditions = ""
+        if own_employee is not None:
+            settled_conditions = " AND employee = %(own_employee)s"
+        settled_result = frappe.db.sql(f"""
             SELECT SUM(balances) AS total_settled
             FROM `tabPetty Cash Settled`
-            WHERE project = %(project)s
-        """, {"project": f.get("project")}, as_dict=True)
+            WHERE project = %(project)s {settled_conditions}
+        """, {"project": f.get("project"), "own_employee": own_employee}, as_dict=True)
 
         settled_sum = (
             settled_result[0].get("total_settled")
@@ -125,16 +144,23 @@ def get_grouped_data(filters):
     return data
 
 
-def get_summary(filters):
+# def get_summary(filters):
+def get_summary(filters, own_employee=None):
     # Get all requests for the project
     conditions = ""
     if filters.get("project"):
         conditions += " AND project = %(project)s"
+    # Security: Employee-only users get the total of their own requests only.
+    values = dict(filters)
+    if own_employee is not None:
+        conditions += " AND employee_id = %(own_employee)s"
+        values["own_employee"] = own_employee
     requests = frappe.db.sql(f"""
         SELECT received_amount
         FROM `tabPetty Cash Request`
         WHERE docstatus = 1 {conditions}
-    """, filters, as_dict=True)
+    """, values, as_dict=True)
+    # """, filters, as_dict=True)
     total_received = sum(r["received_amount"] or 0 for r in requests)
     project_name = frappe.db.get_value("Project", filters.get("project"), "project_name")
     return [

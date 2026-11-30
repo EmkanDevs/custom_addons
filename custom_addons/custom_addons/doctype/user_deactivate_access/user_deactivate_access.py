@@ -53,7 +53,7 @@ class UserDeactivateAccess(Document):
 			# Rejection notification (optional, assuming handled by workflow notification or specific request)
 			pass
 
-	@frappe.whitelist()
+	# @frappe.whitelist()  # disabled: not called from the browser; allowed spoofed recipients
 	def send_approval_email(doc):
 		import json
 		if isinstance(doc, str):
@@ -167,8 +167,9 @@ def complete_request_logic(doc):
 	send_broadcast_notification(doc)
 
 
-@frappe.whitelist()
+# @frappe.whitelist()  # disabled: server-side only; allowed anyone to email all System Managers
 def send_broadcast_notification(doc):
+	"""Notify System Managers about a completed deactivation (server-side only)."""
 	if isinstance(doc, str):
 		doc = json.loads(doc)
 

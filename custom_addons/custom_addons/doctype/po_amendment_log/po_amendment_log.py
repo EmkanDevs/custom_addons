@@ -278,7 +278,9 @@ class POAmendmentLog(Document):
 
 
 # ---------------------------------------------------------------------- whitelisted actions
-@frappe.whitelist()
+# @frappe.whitelist()
+# POST only: a GET link could run this as the logged-in user without the anti-forgery (CSRF) check.
+@frappe.whitelist(methods=["POST"])
 def fetch_comparison(name, original_po, replacement_po):
 	"""Take / refresh the comparison snapshot for a saved Draft log. Never touches either PO."""
 	doc = frappe.get_doc("PO Amendment Log", name)

@@ -133,12 +133,41 @@ class UserRoleRequest(Document):
 			if employee:
 				self.employee_id = employee
 
-@frappe.whitelist()
-def send_approval_email(doc):
-	if isinstance(doc, str):
-		doc = json.loads(doc)
-	
-	doc = frappe.get_doc(doc)
+def _get_role_request(doc=None, docname=None):
+	"""Return the User Role Request to build an email from.
+
+	Server code passes the Document itself. A browser call may only name the
+	request: the record is always loaded from the database and the caller must
+	be able to read it, so recipients and content cannot be supplied by the caller.
+	"""
+	if isinstance(doc, Document):
+		return doc
+
+	if not docname:
+		if isinstance(doc, str):
+			try:
+				doc = json.loads(doc)
+			except ValueError:
+				docname = doc
+		if isinstance(doc, dict):
+			docname = doc.get("name")
+
+	if not docname:
+		frappe.throw(_("User Role Request name is required."))
+
+	request = frappe.get_doc("User Role Request", docname)
+	request.check_permission("read")
+	return request
+
+
+@frappe.whitelist(methods=["POST"])
+def send_approval_email(doc=None, docname=None):
+	# Old code, replaced: it built the document from browser data, so anyone could set recipients and content.
+	# if isinstance(doc, str):
+	# 	doc = json.loads(doc)
+	#
+	# doc = frappe.get_doc(doc)
+	doc = _get_role_request(doc, docname)
 
 	if not doc.approver:
 		return
@@ -204,16 +233,21 @@ def send_approval_email(doc):
 		message=message
 	)
 
-@frappe.whitelist()
-def send_system_manager_approval_email(doc, **kwargs):
-	if isinstance(doc, str):
-		doc = json.loads(doc)
-
-	if not isinstance(doc, Document):
-		doc = frappe.get_doc(doc)
+@frappe.whitelist(methods=["POST"])
+def send_system_manager_approval_email(doc=None, docname=None, roles=None):
+	# Role list is trusted only from server code; a browser call always uses the saved record.
+	approved_roles = roles if isinstance(doc, Document) and roles else []
+	# Old code, replaced: it trusted the document and roles sent by the browser.
+	# if isinstance(doc, str):
+	# 	doc = json.loads(doc)
+	#
+	# if not isinstance(doc, Document):
+	# 	doc = frappe.get_doc(doc)
+	#
+	# approved_roles = kwargs.get("roles", [])
+	doc = _get_role_request(doc, docname)
 
 	# Get approved roles
-	approved_roles = kwargs.get("roles", [])
 	if not approved_roles:
 		approved_roles = [row.requested_role for row in doc.role_request_details 
 						 if row.approved and row.requested_role]
@@ -240,7 +274,8 @@ def send_system_manager_approval_email(doc, **kwargs):
 	
 	approved_roles_list = ""
 	for role in approved_roles:
-		approved_roles_list += f"<li>{role}</li>"
+		# approved_roles_list += f"<li>{role}</li>"
+		approved_roles_list += f"<li>{frappe.utils.escape_html(role)}</li>"
 	
 	message = frappe.render_template("""
 		<div style="font-family: Arial, sans-serif; color: #333;">
@@ -296,19 +331,21 @@ def send_system_manager_approval_email(doc, **kwargs):
 		message=message
 	)
 
-@frappe.whitelist()
+# @frappe.whitelist()  # disabled: server-side only, browser callers could email anyone
 def send_role_owner_notification(doc, role_owner, roles):
-	"""Send notification to role owner after final approval"""
-	if isinstance(doc, str):
-		doc = json.loads(doc)
-	
-	doc = frappe.get_doc(doc)
+	"""Send notification to role owner after final approval (server-side only)."""
+	# Old code, not needed: server code always passes the Document.
+	# if isinstance(doc, str):
+	# 	doc = json.loads(doc)
+	#
+	# doc = frappe.get_doc(doc)
 	
 	subject = _("Notification: New Roles Assigned to {0}").format(doc.employee_name)
 	
 	roles_list = ""
 	for role in roles:
-		roles_list += f"<li>{role}</li>"
+		# roles_list += f"<li>{role}</li>"
+		roles_list += f"<li>{frappe.utils.escape_html(role)}</li>"
 	
 	message = frappe.render_template("""
 		<div style="font-family: Arial, sans-serif; color: #333;">
@@ -358,8 +395,17 @@ def send_role_owner_notification(doc, role_owner, roles):
 		message=message
 	)
 
+def _only_desk_users():
+	"""Security: approver and role-owner lists are for staff (desk users) only.
+	Portal users such as suppliers cannot open these forms and must not be able
+	to list who approves access."""
+	if frappe.get_cached_value("User", frappe.session.user, "user_type") != "System User":
+		frappe.throw(_("Not permitted"), frappe.PermissionError)
+
+
 @frappe.whitelist()
 def get_role_owners(roles):
+	_only_desk_users()
 	if isinstance(roles, str):
 		roles = json.loads(roles)
 
@@ -396,6 +442,7 @@ def get_owners_for_role(role):
 	Fetch owners for a single role from the Single Doctype 'Role Allotment'.
 	Returns a list of owner names.
 	"""
+	_only_desk_users()
 	if not role:
 		return []
 
@@ -432,6 +479,7 @@ def get_all_approvers():
 	"""
 	Fetch all users who have the 'Approver' role.
 	"""
+	_only_desk_users()
 	approvers = frappe.get_all(
 		"Has Role",
 		filters={"role": "Approver"},
@@ -443,6 +491,8 @@ def get_all_approvers():
 def fetch_role_owners_for_doc(docname):
 	"""Fetch and assign role owners for all roles in the document"""
 	doc = frappe.get_doc("User Role Request", docname)
+	# Security: only users who can edit this request (the approver who just saved it).
+	doc.check_permission("write")
 	
 	for row in doc.role_request_details:
 		if row.requested_role and not row.role_owners:
@@ -457,12 +507,21 @@ def fetch_role_owners_for_doc(docname):
 def share_document_with_role_owners(docname):
     """Share the User Role Request document with all role owners after final approval"""
 
-    # 🔐 Switch to Administrator context
-    original_user = frappe.session.user
-    frappe.set_user("Administrator")
+    # Security: the caller must be able to read this request, and sharing only happens
+    # after final approval, the same rule the form uses for the Share button.
+    doc = frappe.get_doc("User Role Request", docname)
+    doc.check_permission("read")
+    if doc.workflow_state != "Approve by System Manager":
+        frappe.throw(_("The request can be shared with role owners only after final approval."))
+
+    # Old approach, replaced: switching the whole session to Administrator.
+    # Sharing now skips only the share-permission check (ignore_share_permission below).
+    # # 🔐 Switch to Administrator context
+    # original_user = frappe.session.user
+    # frappe.set_user("Administrator")
 
     try:
-        doc = frappe.get_doc("User Role Request", docname)
+        # doc = frappe.get_doc("User Role Request", docname)
 
 
         role_owners = set()
@@ -486,7 +545,8 @@ def share_document_with_role_owners(docname):
                 "share_name": doc.name,
                 "user": owner
             }):
-                frappe.share.add(
+                # frappe.share.add(
+                frappe.share.add_docshare(
                     doc.doctype,
                     doc.name,
                     owner,
@@ -494,7 +554,8 @@ def share_document_with_role_owners(docname):
                     write=1,
                     submit=1,
                     share=0,
-                    notify=1
+                    notify=1,
+                    flags={"ignore_share_permission": True},
                 )
                 shared_count += 1
 
@@ -502,11 +563,14 @@ def share_document_with_role_owners(docname):
         return shared_count > 0
 
     finally:
-        # 🔁 Always restore user
-        frappe.set_user(original_user)
+        # 🔁 Always restore user (no longer needed, session is not switched)
+        # frappe.set_user(original_user)
+        pass
 
 @frappe.whitelist()
 def close_request(docname):
+	# Security: same rule as the "Close Request" button, System Manager only.
+	frappe.only_for("System Manager")
 	doc = frappe.get_doc("User Role Request", docname)
 	frappe.db.set_value("User Role Request", docname, "status", "Closed")
 	frappe.db.set_value("User Role Request", docname, "workflow_state", "Closed")
@@ -608,37 +672,38 @@ def notify_approver_on_close(doc):
 	)
 
 
-@frappe.whitelist()
-def debug_sharing_info(docname):
-	"""Debug function to check why sharing might not be working"""
-	doc = frappe.get_doc("User Role Request", docname)
-	
-	info = {
-		"docname": docname,
-		"workflow_state": doc.workflow_state,
-		"role_details": []
-	}
-	
-	for row in doc.role_request_details:
-		info["role_details"].append({
-			"requested_role": row.requested_role,
-			"approved": row.approved,
-			"system_manager_approved": row.system_manager_approved,
-			"role_owners": row.role_owners,
-			"rejected": row.rejected
-		})
-	
-	# Check current shares
-	existing_shares = frappe.get_all("DocShare", 
-		filters={
-			"share_doctype": doc.doctype,
-			"share_name": doc.name
-		},
-		fields=["user", "read", "write", "share"]
-	)
-	
-	info["existing_shares"] = existing_shares
-	
-	return info
+# Unused debug helper, disabled for security (it exposed any request's sharing details to any user).
+# @frappe.whitelist()
+# def debug_sharing_info(docname):
+# 	"""Debug function to check why sharing might not be working"""
+# 	doc = frappe.get_doc("User Role Request", docname)
+#	
+# 	info = {
+# 		"docname": docname,
+# 		"workflow_state": doc.workflow_state,
+# 		"role_details": []
+# 	}
+#	
+# 	for row in doc.role_request_details:
+# 		info["role_details"].append({
+# 			"requested_role": row.requested_role,
+# 			"approved": row.approved,
+# 			"system_manager_approved": row.system_manager_approved,
+# 			"role_owners": row.role_owners,
+# 			"rejected": row.rejected
+# 		})
+#	
+# 	# Check current shares
+# 	existing_shares = frappe.get_all("DocShare", 
+# 		filters={
+# 			"share_doctype": doc.doctype,
+# 			"share_name": doc.name
+# 		},
+# 		fields=["user", "read", "write", "share"]
+# 	)
+#	
+# 	info["existing_shares"] = existing_shares
+#	
+# 	return info
 
 

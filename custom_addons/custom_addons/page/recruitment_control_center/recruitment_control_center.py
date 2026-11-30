@@ -781,7 +781,9 @@ def get_onboarding_tasks_data():
         }
 
 
-@frappe.whitelist()
+# @frappe.whitelist()
+# POST only: a GET link could run this as the logged-in user without the anti-forgery (CSRF) check.
+@frappe.whitelist(methods=["POST"])
 def save_onboarding_task(task_id, values):
     """Saves changes made to an onboarding Task record."""
     import json

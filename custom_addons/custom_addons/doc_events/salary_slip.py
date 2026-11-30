@@ -210,7 +210,7 @@ def _infer_component_type(col_name, col_index, total_income_index, total_deducti
 
 
 # ═════════════════════════════════════════════════════════════════════════════
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def check_salary_components(file_url):
     """
     Pre-flight check called from the listview dialog BEFORE the actual upload.
@@ -222,6 +222,7 @@ def check_salary_components(file_url):
     Returns:
         [{"name": "Basic", "type": "Earning"}, ...]
     """
+    frappe.has_permission("Salary Slip", "create", throw=True)
     rows    = _parse_excel(file_url)
     seen    = set()     # avoid duplicate entries across rows
     missing = []
@@ -272,9 +273,11 @@ def check_salary_components(file_url):
 
 
 # ═════════════════════════════════════════════════════════════════════════════
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def upload_salary_slips(file_url, skipped_components=None, start_date=None, end_date=None):
     from frappe.utils import today, get_first_day, get_last_day
+
+    frappe.has_permission("Salary Slip", "create", throw=True)
 
     if isinstance(skipped_components, str):
         skipped_components = json.loads(skipped_components)
@@ -333,6 +336,7 @@ def _parse_excel(file_url):
       - __total_deductions_index__ : int
     """
     file_doc  = frappe.get_doc("File", {"file_url": file_url})
+    file_doc.check_permission("read")
     file_path = file_doc.get_full_path()
 
     if not os.path.exists(file_path):
@@ -508,7 +512,7 @@ def _create_slip(row, company, posting_date, start_date, end_date,
     return slip.name
 
 # ═════════════════════════════════════════════════════════════════════════════
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def move_component_in_draft_slips(component_name, old_type, new_type):
     """
     Called from the Salary Component Client Script after_save when the type changes.
@@ -523,6 +527,8 @@ def move_component_in_draft_slips(component_name, old_type, new_type):
     Returns:
         {"updated": ["Sal Slip/130141/0002", ...]}
     """
+    frappe.has_permission("Salary Slip", "write", throw=True)
+
     old_table = "earnings"   if old_type == "Earning" else "deductions"
     new_table = "earnings"   if new_type == "Earning" else "deductions"
 

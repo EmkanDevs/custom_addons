@@ -58,27 +58,45 @@ class Gosi(Document):
 				"Gosi Update Error"
 			)
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def delete_all_gosi():
+	frappe.has_permission("Gosi", "delete", throw=True)
 	frappe.db.sql("DELETE FROM `tabGosi`")
 	frappe.db.commit()
 
-@frappe.whitelist()
+def _get_uploaded_file_path(file_url):
+	"""Resolve an uploaded file through its File record, so the path cannot
+	escape the site files folder and the user must be able to read the file."""
+	file_name = frappe.db.get_value("File", {"file_url": file_url}, "name")
+	if not file_name:
+		frappe.throw(f"File not found: {file_url}")
+	file_doc = frappe.get_doc("File", file_name)
+	file_doc.check_permission("read")
+	file_path = file_doc.get_full_path()
+	if not os.path.exists(file_path):
+		frappe.throw(f"File not found: {file_url}")
+	return file_path
+
+
+@frappe.whitelist(methods=["POST"])
 def import_gosi_data(file_url):
 	"""Import Gosi data from Excel or CSV file"""
+	frappe.has_permission("Gosi", "create", throw=True)
 	try:		
-		file_url_stripped = file_url.lstrip('/')
-		
-		if file_url_stripped.startswith('private/'):
-			file_url_stripped = file_url_stripped.replace('private/', '', 1)
-		
-		file_path = get_site_path('private', file_url_stripped)
-		
-		if not os.path.exists(file_path):
-			file_path = get_site_path('public', file_url_stripped)
-		
-		if not os.path.exists(file_path):
-			frappe.throw(f"File not found: {file_url}")
+		file_path = _get_uploaded_file_path(file_url)
+		# Old path handling, replaced: building the path from the URL let '../' reach files outside the site.
+		# file_url_stripped = file_url.lstrip('/')
+		#
+		# if file_url_stripped.startswith('private/'):
+		# 	file_url_stripped = file_url_stripped.replace('private/', '', 1)
+		#
+		# file_path = get_site_path('private', file_url_stripped)
+		#
+		# if not os.path.exists(file_path):
+		# 	file_path = get_site_path('public', file_url_stripped)
+		#
+		# if not os.path.exists(file_path):
+		# 	frappe.throw(f"File not found: {file_url}")
 		
 		# Read the file based on extension
 		file_ext = os.path.splitext(file_path)[1].lower()
