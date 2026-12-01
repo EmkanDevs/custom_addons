@@ -179,6 +179,7 @@ frappe.listview_settings['Timesheet'] = {
                             if (!r.exc && r.message) {
 
                                 let res = r.message;
+                                let warnings = res.warnings || [];
 
                                 let msg = `
                                     <div style="line-height: 1.8;">
@@ -192,9 +193,44 @@ frappe.listview_settings['Timesheet'] = {
                                         <span style="color: red;">
                                             ❌ Failed / Skipped:
                                         </span>
-                                        <b>${res.skipped.length}</b>
+                                        <b>${res.skipped.length}</b><br>
+
+                                        <span style="color: #b7791f;">
+                                            ⚠️ Created with Warnings:
+                                        </span>
+                                        <b>${warnings.length}</b>
                                     </div>
                                 `;
+
+                                // -------------------------------------------------
+                                // SHOW WARNINGS (Normal and OT both blank)
+                                // -------------------------------------------------
+                                if (warnings.length > 0) {
+
+                                    msg += `
+                                        <hr>
+
+                                        <div style="
+                                            font-weight: 600;
+                                            margin-bottom: 10px;
+                                        ">
+                                            Warnings
+                                        </div>
+
+                                        <div style="
+                                            max-height: 250px;
+                                            overflow-y: auto;
+                                            background: #fffbeb;
+                                            border: 1px solid #fde68a;
+                                            padding: 12px;
+                                            border-radius: 8px;
+                                            font-size: 12px;
+                                            line-height: 1.7;
+                                        ">
+                                            ${warnings.map(w => frappe.utils.escape_html(w)).join('<br>')}
+                                        </div>
+                                    `;
+                                }
 
                                 // -------------------------------------------------
                                 // SHOW ERRORS
@@ -224,6 +260,10 @@ frappe.listview_settings['Timesheet'] = {
                                             ${res.skipped.map(err => frappe.utils.escape_html(err)).join('<br>')}
                                         </div>
                                     `;
+                                }
+
+                                // if (res.skipped.length > 0) {
+                                if (res.skipped.length > 0 || warnings.length > 0) {
 
                                     frappe.msgprint({
                                         title: __('Upload Results'),

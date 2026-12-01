@@ -223,11 +223,12 @@ def upload_timesheet(file_url, date=None, timesheet_date=None):
 
     created = []
     skipped = []
+    warnings = []
 
     # 4. LOOP AND CALCULATE
     for i, row in df.iterrows():
         emp_id = row.get("Employees id")
-        if not emp_id or emp_id.lower() in ["nan", ""]: 
+        if not emp_id or emp_id.lower() in ["nan", ""]:
             continue
 
         # Clean ID (e.g., 'EMP-001.0' -> 'EMP-001')
@@ -293,48 +294,71 @@ def upload_timesheet(file_url, date=None, timesheet_date=None):
             })
 
             # 5. CALCULATION BLOCK (OFFICE HOURS VS OT)
-            OFFICE_START = time(8, 0, 0)
-            OFFICE_END = time(17, 0, 0)
+            # Old logic: Normal / OT were calculated from the 08:00 - 17:00 office window
+            # and the Excel "Normal" and "OT" columns were ignored.
+            # Replaced by the Excel based block below.
+            # OFFICE_START = time(8, 0, 0)
+            # OFFICE_END = time(17, 0, 0)
+            #
+            # for d in ts.time_logs:
+            #     if not d.from_time or not d.to_time:
+            #         continue
+            #
+            #     from_dt = d.from_time
+            #     to_dt = d.to_time
+            #
+            #     if to_dt <= from_dt:
+            #         continue
+            #
+            #     total_hours = (to_dt - from_dt).total_seconds() / 3600
+            #
+            #     office_start_dt = datetime.combine(from_dt.date(), OFFICE_START)
+            #     office_end_dt = datetime.combine(from_dt.date(), OFFICE_END)
+            #
+            #     # Determine overlap with 08:00 - 17:00
+            #     normal_start = max(from_dt, office_start_dt)
+            #     normal_end = min(to_dt, office_end_dt)
+            #
+            #     normal_hours = 0
+            #     if normal_end > normal_start:
+            #         normal_hours = (normal_end - normal_start).total_seconds() / 3600
+            #
+            #     ot_hours = total_hours - normal_hours
+            #
+            #     # Update row values
+            #     d.working_hours = round(normal_hours, 2)
+            #     d.ot_hrs = round(ot_hours, 2)
+            #     d.hours = round(normal_hours, 2)
+
+            # 5. NORMAL / OT FROM EXCEL
+            # Working Hours = Excel "Normal", OT Hours = Excel "OT". A blank cell counts as 0.
+            # In Time / Out Time are still saved as from_time / to_time.
+            normal_raw = str(row.get("Normal") or "").strip()
+            ot_raw = str(row.get("OT") or "").strip()
+
+            normal_hours = flt(normal_raw)
+            ot_hours = flt(ot_raw)
 
             for d in ts.time_logs:
-                if not d.from_time or not d.to_time:
-                    continue
-
-                from_dt = d.from_time
-                to_dt = d.to_time
-
-                if to_dt <= from_dt:
-                    continue
-
-                total_hours = (to_dt - from_dt).total_seconds() / 3600
-
-                office_start_dt = datetime.combine(from_dt.date(), OFFICE_START)
-                office_end_dt = datetime.combine(from_dt.date(), OFFICE_END)
-
-                # Determine overlap with 08:00 - 17:00
-                normal_start = max(from_dt, office_start_dt)
-                normal_end = min(to_dt, office_end_dt)
-
-                normal_hours = 0
-                if normal_end > normal_start:
-                    normal_hours = (normal_end - normal_start).total_seconds() / 3600
-
-                ot_hours = total_hours - normal_hours
-
-                # Update row values
                 d.working_hours = round(normal_hours, 2)
                 d.ot_hrs = round(ot_hours, 2)
-                d.hours = round(normal_hours, 2)
 
             ts.insert()
             created.append(ts.name)
+
+            if not normal_raw and not ot_raw:
+                warnings.append(
+                    f"Row {i+1}: Employee {emp_id} has Normal and OT blank, "
+                    f"saved with 0 hours ({ts.name})"
+                )
 
         except Exception as e:
             frappe.db.rollback(save_point=savepoint)
             frappe.log_error(frappe.get_traceback(), "Timesheet Upload Error")
             skipped.append(f"Row {i+1}: {str(e)}")
 
-    return {"created": created, "skipped": skipped}
+    # return {"created": created, "skipped": skipped}
+    return {"created": created, "skipped": skipped, "warnings": warnings}
 
 
 @frappe.whitelist(methods=["GET"])
