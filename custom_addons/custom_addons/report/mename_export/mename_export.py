@@ -67,13 +67,15 @@ def get_columns():
 def get_data(filters):
     conditions, values = get_conditions(filters)
 
+    # Previously: IFNULL(p.project_code, '') AS project_code
+    # Now "Project Code" shows the Project's MenaME ID (custom_mename_id).
     rows = frappe.db.sql(
         """
         SELECT
             ts.employee                     AS employee_code,
             ts.start_date                   AS transaction_date,
             tsd.hours                       AS transaction_period,
-            IFNULL(p.project_code, '')      AS project_code,
+            IFNULL(p.custom_mename_id, '')  AS project_code,
             IFNULL(p.project_name, '')      AS activity,
             ''                              AS job_card,
             IFNULL(tsd.description, '')     AS notes,
@@ -85,7 +87,7 @@ def get_data(filters):
           {conditions}
         ORDER BY ts.employee, ts.start_date, tsd.idx
         """.format(conditions=conditions),
-        values=values,
+        values=values,  
         as_dict=True,
     )
 
