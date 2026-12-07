@@ -8,15 +8,20 @@
     "field_order": [
      "item_code",
      "item_name",
+     "asset",
      "project",
      "fixed_asset",
      "column_break_oitx",
      "item_group",
      "uom",
      "tag_number",
+     "asset_movement",
      "column_break_nxjg",
      "quantity",
-     "condition"
+     "condition",
+     "location",
+     "from_date",
+     "to_date"
     ],
     "fields": [
      {
@@ -88,13 +93,44 @@
       "fieldtype": "Int",
       "in_list_view": 1,
       "label": "Quantity"
+     },
+     {
+      "fieldname": "location",
+      "fieldtype": "Link",
+      "label": "Location",
+      "mandatory_depends_on": "eval:doc.fixed_asset == 1 && doc.tag_number",
+      "options": "Location"
+     },
+     {
+      "fieldname": "asset",
+      "fieldtype": "Link",
+      "label": "Asset",
+      "options": "Asset"
+     },
+     {
+      "fieldname": "asset_movement",
+      "fieldtype": "Link",
+      "in_standard_filter": 1,
+      "label": "Asset Movement",
+      "options": "Asset Movement"
+     },
+     {
+      "fieldname": "from_date",
+      "fieldtype": "Date",
+      "in_standard_filter": 1,
+      "label": "From Date"
+     },
+     {
+      "fieldname": "to_date",
+      "fieldtype": "Date",
+      "label": "To Date"
      }
     ],
     "grid_page_length": 50,
     "index_web_pages_for_search": 1,
     "istable": 1,
     "links": [],
-    "modified": "2026-05-15 10:41:58.685025",
+    "modified": "2026-12-03 13:00:00.000000",
     "modified_by": "Administrator",
     "module": "Custom Addons",
     "name": "Equipment Log Item",

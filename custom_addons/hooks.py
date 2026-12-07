@@ -245,10 +245,12 @@ app_license = "mit"
 override_whitelisted_methods = {
     "erpnext.buying.doctype.request_for_quotation.request_for_quotation.make_supplier_quotation_from_rfq":"custom_addons.custom_addons.override.request_for_quotation.make_supplier_quotation_from_rfq",
     "erpnext.accounts.doctype.journal_entry.journal_entry.get_account_details_and_party_type": "custom_addons.custom_addons.override.journal_entry.get_account_details_and_party_type",
+    "erpnext.assets.doctype.asset.asset.make_asset_movement": "custom_addons.custom_addons.override.asset.make_asset_movement",
 }
 
 override_doctype_class = {
 	"Expense Claim": "custom_addons.custom_addons.override.expense_claim.ExpenseClaim",
+	"Asset Movement": "custom_addons.custom_addons.override.asset_movement.AssetMovement",
 }
 
 doc_events = {
@@ -262,7 +264,8 @@ doc_events = {
             "custom_addons.custom_addons.doc_events.accounting_dimension_validation.validate"
         ],
         "on_cancel":"custom_addons.custom_addons.doc_events.purchase_receipt.on_cancel",
-        "after_insert":"custom_addons.custom_addons.doc_events.purchase_receipt.after_insert"
+        "after_insert":"custom_addons.custom_addons.doc_events.purchase_receipt.after_insert",
+        "before_submit": "custom_addons.warehouse_kpi.withdrawn.prevent_submit_if_withdrawn",
     },
     "Expense Claim":{
         "validate":"custom_addons.custom_addons.doc_events.expense_claim.validate",
@@ -296,10 +299,31 @@ doc_events = {
     "Item": {
         "validate": "custom_addons.custom_addons.doc_events.item.validate_stock_blanket_exclusivity"
     },
+    # Asset tracking, same as cpc: IT Asset Management, Driver History and Equipment Log
+    # Register create Asset Movements, which keep the asset's project and location current.
     "Asset Movement" :{
         "validate": "custom_addons.custom_addons.doc_events.asset_movement.set_target_project",
         "on_submit": "custom_addons.custom_addons.doc_events.asset_movement.update_asset_project",
-        "on_cancel": "custom_addons.custom_addons.doc_events.asset_movement.update_asset_project",
+        "before_cancel": "custom_addons.custom_addons.doc_events.asset_movement.block_movement_cancel_if_source_submitted",
+        "on_cancel": [
+            "custom_addons.custom_addons.doc_events.asset_movement.update_asset_project",
+            "custom_addons.custom_addons.doc_events.asset_movement.clear_assignment_link_on_cancel",
+        ],
+    },
+    "IT Asset Management": {
+        "validate": [
+            "custom_addons.custom_addons.doc_events.asset_movement.validate_locked_assignment_rows",
+            "custom_addons.custom_addons.doc_events.asset_movement.validate_single_new_assignment_row",
+        ],
+        "on_update": "custom_addons.custom_addons.doc_events.asset_movement.create_asset_movement",
+    },
+    "Driver History": {
+        "on_submit": "custom_addons.custom_addons.doc_events.asset_movement.create_asset_movement_on_submit",
+        "before_cancel": "custom_addons.custom_addons.doc_events.asset_movement.cancel_asset_movements",
+    },
+    "Equipment Log Register": {
+        "on_submit": "custom_addons.custom_addons.doc_events.asset_movement.create_equipment_log_movements",
+        "before_cancel": "custom_addons.custom_addons.doc_events.asset_movement.cancel_asset_movements",
     },
     "Payment Entry" :{
         "validate": [
@@ -329,6 +353,7 @@ doc_events = {
     },
     "Stock Entry": {
         "validate": "custom_addons.custom_addons.doc_events.stock_entry.validate",
+        "before_submit": "custom_addons.warehouse_kpi.withdrawn.prevent_submit_if_withdrawn",
     },
     
     
@@ -398,6 +423,12 @@ fixtures = [
             ["fieldname", "=", "custom_entry_type"],
             ["name", "=", "Department-cost_center"],
             ["name", "in", ["Account-custom_party_required_employee", "Account-custom_required_party_type","Stock Entry-custom_material_request_references"]],
+            # Petty cash receipt fields, same as cpc. The Warehouse KPI page reads custom_petty_cash.
+            ["name", "in", ["Stock Entry-custom_petty_cash", "Stock Entry-custom_employee", "Stock Entry-custom_employee_name", "Stock Entry-custom_delivery_note"]],
+            # Asset tracking links, same as cpc.
+            ["name", "in", ["Driver History-custom_asset_movement", "IT Asset Assigned User2-custom_asset_movement"]],
+            # Warehouse KPI Withdrawn status, same as cpc.
+            ["name", "in", ["Stock Entry-custom_is_withdrawn", "Purchase Receipt-custom_is_withdrawn"]],
         ]
     },
     {

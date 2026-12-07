@@ -1,1 +1,2 @@
 Custom Addons
+Warehouse KPI
