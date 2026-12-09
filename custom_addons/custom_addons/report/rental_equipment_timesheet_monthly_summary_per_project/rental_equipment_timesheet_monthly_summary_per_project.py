@@ -256,18 +256,36 @@ def get_average_rates_for_items(item_codes):
 			as_list=True,
 		)
 
+		# MariaDB matches item codes ignoring case and trailing spaces, so map each returned
+		# code back to the code that was asked for (the old per-item query did the same).
+		requested = {}
+		for c in item_codes:
+			requested.setdefault(_rate_key(c), []).append(c)
 		rates = {}
 		for item_code, rate in rows:
-			if rate:
-				rates.setdefault(item_code, []).append(rate)
+			if not rate:
+				continue
+			for code in requested.get(_rate_key(item_code), []):
+				rates.setdefault(code, []).append(rate)
 
 		for item_code, item_rates in rates.items():
 			result[item_code] = sum(item_rates) / len(item_rates)
 
-	except Exception as e:
-		frappe.log_error(f"get_average_rates_for_items error: {e}", "Rental Equipment Report")
+	except Exception:
+		# One failure now affects every item, so tell the user instead of silently
+		# showing 0 amounts.
+		frappe.log_error(title="Rental Equipment Report: average rate query failed")
+		frappe.msgprint(
+			frappe._("Could not read Blanket Order rates, so equipment amounts show 0. See Error Log."),
+			indicator="red",
+			alert=True,
+		)
 
 	return result
+
+
+def _rate_key(item_code):
+	return (item_code or "").rstrip().casefold()
 
 # ---------------------------------------------------------------------------
 # Filters → SQL conditions  (all named placeholders)

@@ -121,6 +121,15 @@ def get_data(filters):
     # three grouped derived tables and joined, instead of three correlated subqueries that
     # ran once for every Material Request (the Supplier Quotation one rescanned all quotations
     # each time). Same documents are listed; the old query is kept below as comments.
+    # Limit the grouped derived tables to the Material Requests that match the filters,
+    # so they do not aggregate every PO / RFQ / Supplier Quotation in the database.
+    if conditions:
+        mr_scope = f"IN (SELECT mr.name FROM `tabMaterial Request` mr WHERE {condition_str})"
+        po_scope = f"AND poi.material_request {mr_scope}"
+        rfq_scope = f"AND rfqi.material_request {mr_scope}"
+    else:
+        po_scope = rfq_scope = ""
+
     parent_query = f"""
         SELECT 
             mr.name AS material_request,
@@ -146,6 +155,7 @@ def get_data(filters):
             FROM `tabPurchase Order` po
             JOIN `tabPurchase Order Item` poi ON poi.parent = po.name
             WHERE poi.material_request IS NOT NULL
+            {po_scope}
             GROUP BY poi.material_request
         ) po_agg ON po_agg.mr_name = mr.name
         LEFT JOIN (
@@ -154,6 +164,7 @@ def get_data(filters):
             FROM `tabRequest for Quotation` rfq
             JOIN `tabRequest for Quotation Item` rfqi ON rfqi.parent = rfq.name
             WHERE rfqi.material_request IS NOT NULL
+            {rfq_scope}
             GROUP BY rfqi.material_request
         ) rfq_agg ON rfq_agg.mr_name = mr.name
         LEFT JOIN (
@@ -164,6 +175,7 @@ def get_data(filters):
             JOIN `tabSupplier Quotation Item` sqi ON sqi.request_for_quotation = rfq.name
             JOIN `tabSupplier Quotation` sq ON sq.name = sqi.parent
             WHERE rfqi.material_request IS NOT NULL
+            {rfq_scope}
             GROUP BY rfqi.material_request
         ) sq_agg ON sq_agg.mr_name = mr.name
         WHERE {condition_str}
