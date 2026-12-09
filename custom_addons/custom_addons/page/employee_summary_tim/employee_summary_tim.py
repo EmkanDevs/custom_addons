@@ -157,38 +157,85 @@ def get_data(filters):
     # TIMESHEETS
     # =========================================
 
-    ts_details = frappe.db.sql("""
+    # NEW: only read timesheets of the employees that will actually be shown, and compare
+    # from_time directly (no DATE() around the column). Same output as before: the rows of
+    # other employees were fetched but never used. ORDER BY keeps the row order that
+    # GROUP BY gave implicitly, because emp_projects below keeps the last row per employee.
+    employee_names = tuple(e.name for e in employees)
+    ts_details = []
+    if employee_names:
+        ts_details = frappe.db.sql("""
 
-        SELECT
-            ts.employee,
+            SELECT
+                ts.employee,
 
-            DATE(tsd.from_time) as date,
+                DATE(tsd.from_time) as date,
 
-            SUM(IFNULL(tsd.working_hours, 0)) as nh,
+                SUM(IFNULL(tsd.working_hours, 0)) as nh,
 
-            SUM(IFNULL(tsd.ot_hrs, 0)) as ot,
+                SUM(IFNULL(tsd.ot_hrs, 0)) as ot,
 
-            GROUP_CONCAT(
-                DISTINCT ts.parent_project
-                SEPARATOR ' / '
-            ) as projects
+                GROUP_CONCAT(
+                    DISTINCT ts.parent_project
+                    SEPARATOR ' / '
+                ) as projects
 
-        FROM `tabTimesheet` ts
+            FROM `tabTimesheet` ts
 
-        INNER JOIN `tabTimesheet Detail` tsd
-            ON ts.name = tsd.parent
+            INNER JOIN `tabTimesheet Detail` tsd
+                ON ts.name = tsd.parent
 
-        WHERE ts.docstatus = 1
+            WHERE ts.docstatus = 1
+                AND ts.employee IN %(employees)s
+                AND tsd.from_time >= %(from_date)s
+                AND tsd.from_time < %(to_date_next)s
 
-        AND DATE(tsd.from_time)
-            BETWEEN %(from_date)s
-            AND %(to_date)s
+            GROUP BY
+                ts.employee,
+                DATE(tsd.from_time)
 
-        GROUP BY
-            ts.employee,
-            DATE(tsd.from_time)
+            ORDER BY
+                ts.employee,
+                DATE(tsd.from_time)
 
-    """, filters, as_dict=1)
+        """, {
+            "employees": employee_names,
+            "from_date": from_date,
+            "to_date_next": add_days(to_date, 1),
+        }, as_dict=1)
+
+    # OLD (kept for reference): ts_details = frappe.db.sql("""
+    #
+    #     SELECT
+    #         ts.employee,
+    #
+    #         DATE(tsd.from_time) as date,
+    #
+    #         SUM(IFNULL(tsd.working_hours, 0)) as nh,
+    #
+    #         SUM(IFNULL(tsd.ot_hrs, 0)) as ot,
+    #
+    #         GROUP_CONCAT(
+    #             DISTINCT ts.parent_project
+    #             SEPARATOR ' / '
+    #         ) as projects
+    #
+    #     FROM `tabTimesheet` ts
+    #
+    #     INNER JOIN `tabTimesheet Detail` tsd
+    #         ON ts.name = tsd.parent
+    #
+    #     WHERE ts.docstatus = 1
+    #
+    #     AND DATE(tsd.from_time)
+    #         BETWEEN %(from_date)s
+    #         AND %(to_date)s
+    #
+    #     GROUP BY
+    #         ts.employee,
+    #         DATE(tsd.from_time)
+    #
+    # """, filters, as_dict=1)
 
     ts_map = {
         (d.employee, str(d.date)): d

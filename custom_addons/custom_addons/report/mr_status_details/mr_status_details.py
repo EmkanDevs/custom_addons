@@ -79,6 +79,48 @@ def get_data(filters):
 
     condition_str = " AND ".join(conditions) if conditions else "1=1"
 
+    # OLD parent_query (kept for reference):
+    # parent_query = f"""
+    #     SELECT 
+    #         mr.name AS material_request,
+    #         mr.owner,
+    #         mr.workflow_state,
+    #         mr.status,
+    #         mr.transaction_date,
+    #         mr.material_request_type,
+    #         NULL AS item_code,
+    #         NULL AS item_name,
+    #         NULL AS qty,
+    #         NULL AS project,
+    #         NULL AS schedule_date,
+    #         NULL AS parent_material_request,
+    #         0 AS indent,
+    #         (SELECT GROUP_CONCAT(DISTINCT po.name SEPARATOR ', ')
+    #         FROM `tabPurchase Order` po
+    #         JOIN `tabPurchase Order Item` poi ON poi.parent = po.name
+    #         WHERE poi.material_request = mr.name) AS purchase_order,
+    #         (SELECT GROUP_CONCAT(DISTINCT rfq.name SEPARATOR ', ')
+    #         FROM `tabRequest for Quotation` rfq
+    #         JOIN `tabRequest for Quotation Item` rfqi ON rfqi.parent = rfq.name
+    #         WHERE rfqi.material_request = mr.name) AS request_for_quotation,
+    #         (SELECT GROUP_CONCAT(DISTINCT sq.name SEPARATOR ', ')
+    #         FROM `tabSupplier Quotation` sq
+    #         JOIN `tabSupplier Quotation Item` sqi ON sqi.parent = sq.name
+    #         WHERE sqi.request_for_quotation IN (
+    #             SELECT rfq.name 
+    #             FROM `tabRequest for Quotation` rfq
+    #             JOIN `tabRequest for Quotation Item` rfqi ON rfqi.parent = rfq.name
+    #             WHERE rfqi.material_request = mr.name
+    #         )) AS supplier_quotation
+    #     FROM `tabMaterial Request` mr
+    #     WHERE {condition_str}
+    #     ORDER BY mr.creation DESC
+    # """
+
+    # NEW: PO / RFQ / Supplier Quotation names are aggregated ONCE per Material Request in
+    # three grouped derived tables and joined, instead of three correlated subqueries that
+    # ran once for every Material Request (the Supplier Quotation one rescanned all quotations
+    # each time). Same documents are listed; the old query is kept below as comments.
     parent_query = f"""
         SELECT 
             mr.name AS material_request,
@@ -94,24 +136,36 @@ def get_data(filters):
             NULL AS schedule_date,
             NULL AS parent_material_request,
             0 AS indent,
-            (SELECT GROUP_CONCAT(DISTINCT po.name SEPARATOR ', ')
+            po_agg.purchase_order AS purchase_order,
+            rfq_agg.request_for_quotation AS request_for_quotation,
+            sq_agg.supplier_quotation AS supplier_quotation
+        FROM `tabMaterial Request` mr
+        LEFT JOIN (
+            SELECT poi.material_request AS mr_name,
+                   GROUP_CONCAT(DISTINCT po.name SEPARATOR ', ') AS purchase_order
             FROM `tabPurchase Order` po
             JOIN `tabPurchase Order Item` poi ON poi.parent = po.name
-            WHERE poi.material_request = mr.name) AS purchase_order,
-            (SELECT GROUP_CONCAT(DISTINCT rfq.name SEPARATOR ', ')
+            WHERE poi.material_request IS NOT NULL
+            GROUP BY poi.material_request
+        ) po_agg ON po_agg.mr_name = mr.name
+        LEFT JOIN (
+            SELECT rfqi.material_request AS mr_name,
+                   GROUP_CONCAT(DISTINCT rfq.name SEPARATOR ', ') AS request_for_quotation
             FROM `tabRequest for Quotation` rfq
             JOIN `tabRequest for Quotation Item` rfqi ON rfqi.parent = rfq.name
-            WHERE rfqi.material_request = mr.name) AS request_for_quotation,
-            (SELECT GROUP_CONCAT(DISTINCT sq.name SEPARATOR ', ')
-            FROM `tabSupplier Quotation` sq
-            JOIN `tabSupplier Quotation Item` sqi ON sqi.parent = sq.name
-            WHERE sqi.request_for_quotation IN (
-                SELECT rfq.name 
-                FROM `tabRequest for Quotation` rfq
-                JOIN `tabRequest for Quotation Item` rfqi ON rfqi.parent = rfq.name
-                WHERE rfqi.material_request = mr.name
-            )) AS supplier_quotation
-        FROM `tabMaterial Request` mr
+            WHERE rfqi.material_request IS NOT NULL
+            GROUP BY rfqi.material_request
+        ) rfq_agg ON rfq_agg.mr_name = mr.name
+        LEFT JOIN (
+            SELECT rfqi.material_request AS mr_name,
+                   GROUP_CONCAT(DISTINCT sq.name SEPARATOR ', ') AS supplier_quotation
+            FROM `tabRequest for Quotation` rfq
+            JOIN `tabRequest for Quotation Item` rfqi ON rfqi.parent = rfq.name
+            JOIN `tabSupplier Quotation Item` sqi ON sqi.request_for_quotation = rfq.name
+            JOIN `tabSupplier Quotation` sq ON sq.name = sqi.parent
+            WHERE rfqi.material_request IS NOT NULL
+            GROUP BY rfqi.material_request
+        ) sq_agg ON sq_agg.mr_name = mr.name
         WHERE {condition_str}
         ORDER BY mr.creation DESC
     """

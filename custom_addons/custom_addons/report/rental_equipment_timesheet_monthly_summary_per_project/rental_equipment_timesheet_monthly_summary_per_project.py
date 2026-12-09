@@ -130,7 +130,9 @@ def get_data(filters):
 	#   - Sum all hours from different equipment types
 	#   - Sum all amounts from different equipment types
 	# ------------------------------------------------------------------
-	_rate_cache = {}  # item_code → avg_rate (avoid repeated DB hits)
+	# OLD: _rate_cache = {}  # item_code → avg_rate (avoid repeated DB hits)
+	# NEW: one query for the average rate of every item on this report (was one query per distinct item)
+	_rate_cache = get_average_rates_for_items({(r.item_code or "") for r in equipment_rows})
 
 	# Dictionary to aggregate by (project, supplier, month)
 	monthly = {}
@@ -138,9 +140,9 @@ def get_data(filters):
 	for row in equipment_rows:
 		item_code = row.item_code or ""
 
-		# Get or calculate average rate for this item_code
-		if item_code not in _rate_cache:
-			_rate_cache[item_code] = get_average_rate_for_item(item_code)
+		# OLD: Get or calculate average rate for this item_code
+		# if item_code not in _rate_cache:
+		# 	_rate_cache[item_code] = get_average_rate_for_item(item_code)
 
 		avg_rate     = _rate_cache[item_code]
 		row_amount   = flt(avg_rate) * flt(row.total_hours)
@@ -226,6 +228,46 @@ def get_average_rate_for_item(item_code):
 		frappe.log_error(f"get_average_rate_for_item error: {e}", "Rental Equipment Report")
 		return 0.0
 
+
+def get_average_rates_for_items(item_codes):
+	"""Batch version of get_average_rate_for_item: {item_code: average rate}.
+
+	Same rule as before: submitted Blanket Orders only, zero/empty rates ignored,
+	0.0 when an item has no usable rate or the item code is empty.
+	"""
+	item_codes = {c for c in item_codes if c}
+	result = {"": 0.0}
+	for c in item_codes:
+		result[c] = 0.0
+
+	if not item_codes:
+		return result
+
+	try:
+		rows = frappe.db.sql(
+			"""
+			SELECT boi.item_code, boi.rate
+			FROM   `tabBlanket Order Item` boi
+			JOIN   `tabBlanket Order`      bo  ON bo.name = boi.parent
+			WHERE  bo.docstatus  = 1
+			AND    boi.item_code IN %(item_codes)s
+			""",
+			{"item_codes": tuple(item_codes)},
+			as_list=True,
+		)
+
+		rates = {}
+		for item_code, rate in rows:
+			if rate:
+				rates.setdefault(item_code, []).append(rate)
+
+		for item_code, item_rates in rates.items():
+			result[item_code] = sum(item_rates) / len(item_rates)
+
+	except Exception as e:
+		frappe.log_error(f"get_average_rates_for_items error: {e}", "Rental Equipment Report")
+
+	return result
 
 # ---------------------------------------------------------------------------
 # Filters → SQL conditions  (all named placeholders)

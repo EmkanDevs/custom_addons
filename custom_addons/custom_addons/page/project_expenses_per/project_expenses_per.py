@@ -1,6 +1,6 @@
 import frappe
 import json
-from frappe.utils import flt
+from frappe.utils import flt, add_days, getdate
 
 
 @frappe.whitelist()
@@ -95,7 +95,11 @@ def get_employee_timesheet(filters):
 
         WHERE
             ts.docstatus = 1
+            /* OLD (function on the column, cannot use an index on from_time):
             AND DATE(tsd.from_time) BETWEEN %(from_date)s AND %(to_date)s
+            */
+            AND tsd.from_time >= %(from_date)s
+            AND tsd.from_time < %(to_date_next)s
             AND IFNULL(tsd.project, '') != ''
             {conditions}
 
@@ -112,7 +116,15 @@ def get_employee_timesheet(filters):
             MONTH(tsd.from_time)
     """
 
-    data = frappe.db.sql(query, filters, as_dict=1)
+    # OLD: data = frappe.db.sql(query, filters, as_dict=1)
+    # NEW: same dates, but to_date is turned into "start of the next day" so the
+    # query can compare from_time directly (same rows as DATE(from_time) <= to_date).
+    # An empty from_date/to_date still returns no rows, like before.
+    query_values = dict(filters)
+    query_values["to_date_next"] = (
+        add_days(getdate(filters.to_date), 1) if filters.to_date else None
+    )
+    data = frappe.db.sql(query, query_values, as_dict=1)
 
     if not data:
         return []
@@ -204,15 +216,18 @@ def get_equipment_timesheet(filters):
 	if not rows:
 		return []
 
-	rate_cache = {}
+	# OLD: rate_cache = {} and one get_average_rate_for_item() query per distinct item
+	# NEW: one query for all items on this page
+	rate_cache = get_average_rates_for_items({(r.item_code or "") for r in rows})
 	monthly    = {}
 
 	for row in rows:
 
 		item_code = row.item_code or ""
 
-		if item_code not in rate_cache:
-			rate_cache[item_code] = get_average_rate_for_item(item_code)
+		# OLD:
+		# if item_code not in rate_cache:
+		#	rate_cache[item_code] = get_average_rate_for_item(item_code)
 
 		avg_rate   = rate_cache[item_code]
 		row_amount = flt(avg_rate) * flt(row.total_hours)
@@ -341,6 +356,44 @@ def get_average_rate_for_item(item_code):
 		return 0.0
 
 	return sum(rates) / len(rates)
+
+
+def get_average_rates_for_items(item_codes):
+	"""Batch version of get_average_rate_for_item: {item_code: average rate}.
+
+	Same rule as before: submitted Blanket Orders only, zero/empty rates ignored,
+	0.0 when an item has no usable rate (or the item code is empty).
+	"""
+	item_codes = {c for c in item_codes if c}
+	result = {"": 0.0}
+	for c in item_codes:
+		result[c] = 0.0
+
+	if not item_codes:
+		return result
+
+	rows = frappe.db.sql("""
+		SELECT boi.item_code, boi.rate
+
+		FROM `tabBlanket Order Item` boi
+
+		INNER JOIN `tabBlanket Order` bo
+			ON bo.name = boi.parent
+
+		WHERE
+			bo.docstatus = 1
+			AND boi.item_code IN %(item_codes)s
+	""", {"item_codes": tuple(item_codes)}, as_list=1)
+
+	rates = {}
+	for item_code, rate in rows:
+		if rate:
+			rates.setdefault(item_code, []).append(rate)
+
+	for item_code, item_rates in rates.items():
+		result[item_code] = sum(item_rates) / len(item_rates)
+
+	return result
 
 
 
