@@ -236,7 +236,7 @@ class StockBalanceReport:
 			# Handle Purchase Receipt with petty cash check
 			elif entry.voucher_type == "Purchase Receipt":
 				qty_dict.purchased_qty += flt(qty_diff) if flt(qty_diff) > 0 else 0
-				if entry.get("custom_is_petty_cash"):  # Now available from the join
+				if entry.get("is_petty_cash"):  # Now available from the join
 					qty_dict.petty_cash_qty += qty_diff if qty_diff > 0 else 0
 			
 			elif entry.voucher_type == "Purchase Invoice":
@@ -265,6 +265,9 @@ class StockBalanceReport:
 				"item_code": entry.item_code,
 				"warehouse": entry.warehouse,
 				"item_group": entry.item_group,
+				"item_group_l1": entry.item_group_l1,
+				"item_group_l2": entry.item_group_l2,
+				"item_group_l3": entry.item_group_l3,
 				"company": entry.company,
 				"currency": self.company_currency,
 				"stock_uom": entry.stock_uom,
@@ -374,11 +377,14 @@ class StockBalanceReport:
 				sle.serial_and_batch_bundle,
 				sle.has_serial_no,
 				item_table.item_group,
+				item_table.custom_item_group_l1.as_("item_group_l1"),
+				item_table.custom_item_group_l2.as_("item_group_l2"),
+				item_table.custom_item_group_l3.as_("item_group_l3"),
 				item_table.stock_uom,
 				item_table.item_name,
 				stock_entry.stock_entry_type,
 				stock_entry_detail.expense_account,
-				purchase_receipt.custom_is_petty_cash,
+				purchase_receipt.is_petty_cash,
 			)
 			.where(
 				(sle.docstatus < 2)
@@ -468,11 +474,25 @@ class StockBalanceReport:
 				"width": 180,
 			},
 			{
-				"label": _("Expense Account"),
-				"fieldname": "expense_account",
+				"label": _("Item Group L1"),
+				"fieldname": "item_group_l1",
 				"fieldtype": "Link",
-				"options": "Account",
-				"width": 150,
+				"options": "Item Group",
+				"width": 120,
+			},
+			{
+				"label": _("Item Group L2"),
+				"fieldname": "item_group_l2",
+				"fieldtype": "Link",
+				"options": "Item Group",
+				"width": 120,
+			},
+			{
+				"label": _("Item Group L3"),
+				"fieldname": "item_group_l3",
+				"fieldtype": "Link",
+				"options": "Item Group",
+				"width": 120,
 			},
 			{
 				"label": _("Item Group (Category)"),
@@ -480,6 +500,13 @@ class StockBalanceReport:
 				"fieldtype": "Link",
 				"options": "Item Group",
 				"width": 130,
+			},
+			{
+				"label": _("Expense Account"),
+				"fieldname": "expense_account",
+				"fieldtype": "Link",
+				"options": "Account",
+				"width": 150,
 			},
 			{
 				"label": _("Warehouse (Stock Location)"),
@@ -798,6 +825,9 @@ def filter_items_with_no_transactions(
 				"item_name",
 				"expense_account",
 				"item_group",
+				"item_group_l1",
+				"item_group_l2",
+				"item_group_l3",
 				"project",
 				"stock_uom",
 				"company",
