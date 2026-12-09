@@ -133,32 +133,60 @@ from frappe.utils.xlsxutils import make_xlsx
 
 @frappe.whitelist(methods=["POST"])
 def mass_submit_timesheets(names):
+    """Queue the bulk submit as a background job.
+
+    Before, every timesheet was submitted inside one web request and one transaction, so the
+    row locks on Timesheet, Approvers and Project were held until the whole batch ended
+    (599 s on 1 Dec in production), and other users waited behind them. The job below
+    commits after each timesheet, so locks are released one document at a time.
+    """
     if isinstance(names, str):
         import json
         names = json.loads(names)
 
+    names = [n for n in dict.fromkeys(names or []) if n]
+    if not names:
+        frappe.throw(_("Please select at least one Timesheet."))
+
+    frappe.enqueue(
+        "custom_addons.custom_addons.doc_events.timesheet.submit_timesheets_job",
+        queue="long",
+        timeout=3600,
+        names=names,
+        user=frappe.session.user,
+    )
+
+    return {"queued": len(names)}
+
+
+def submit_timesheets_job(names, user):
     count = 0
     errors = []
 
-    for idx, name in enumerate(names):
-        savepoint = f"mass_submit_{idx}"
-        frappe.db.savepoint(savepoint)
+    for name in names:
         try:
             doc = frappe.get_doc("Timesheet", name)
             if doc.docstatus == 0:  # Only submit Drafts
                 doc.submit()
                 count += 1
+            frappe.db.commit()
         except Exception as e:
-            frappe.db.rollback(save_point=savepoint)
-            errors.append(f"Error submitting {name}: {str(e)}")
+            frappe.db.rollback()
+            errors.append(_("Error submitting {0}: {1}").format(name, frappe.utils.escape_html(str(e))))
 
     if errors:
-        frappe.msgprint({
-            "title": _("Partial Success"),
-            "indicator": "orange",
-            "message": _("Submitted {0} docs. Errors encountered:<br>{1}").format(count, "<br>".join(errors))
-        })
-    
+        frappe.log_error(
+            title="Timesheet mass submit: some timesheets failed",
+            message="\n".join(errors),
+        )
+
+    frappe.publish_realtime(
+        "timesheet_mass_submit_done",
+        {"submitted": count, "total": len(names), "errors": errors},
+        user=user,
+        after_commit=False,
+    )
+
     return count
 
 @frappe.whitelist(methods=["POST"])

@@ -1,6 +1,27 @@
 frappe.listview_settings['Timesheet'] = {
     onload: function(listview) {
 
+        // Result of the background mass submit (see mass_submit_timesheets)
+        frappe.realtime.off('timesheet_mass_submit_done');
+        frappe.realtime.on('timesheet_mass_submit_done', (res) => {
+
+            listview.refresh();
+
+            if (res.errors && res.errors.length) {
+                frappe.msgprint({
+                    title: __('Partial Success'),
+                    indicator: 'orange',
+                    message: __('Submitted {0} of {1} Timesheets. Errors encountered:', [res.submitted, res.total])
+                        + '<br>' + res.errors.join('<br>')
+                });
+            } else {
+                frappe.show_alert({
+                    message: __('{0} Timesheets submitted successfully', [res.submitted]),
+                    indicator: 'green'
+                });
+            }
+        });
+
         // =========================================================
         // 1. MASS SUBMIT BUTTON
         // =========================================================
@@ -32,18 +53,16 @@ frappe.listview_settings['Timesheet'] = {
                         },
 
                         freeze: true,
-                        freeze_message: __("Submitting Timesheets..."),
+                        freeze_message: __("Queuing Timesheets..."),
 
                         callback: function(r) {
 
-                            if (!r.exc) {
-
-                                listview.refresh();
+                            if (!r.exc && r.message) {
 
                                 frappe.show_alert({
-                                    message: __('{0} Timesheets submitted successfully', [selected_items.length]),
-                                    indicator: 'green'
-                                });
+                                    message: __('Submitting {0} Timesheets in the background. You will be notified when it finishes.', [r.message.queued]),
+                                    indicator: 'blue'
+                                }, 7);
                             }
                         }
                     });
