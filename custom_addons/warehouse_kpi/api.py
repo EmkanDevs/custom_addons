@@ -4,6 +4,7 @@ from frappe import _
 from frappe.utils import cint
 
 from custom_addons.warehouse_kpi import differences, evaluations, export, scope, summary
+from custom_addons.warehouse_kpi.evaluation_summary import EvaluationSummary
 from custom_addons.warehouse_kpi.scope import MANAGER_ROLE, STOREKEEPER_ROLE
 from custom_addons.warehouse_kpi.metrics import Metrics, serialize_rows
 from custom_addons.warehouse_kpi.performance import Performance
@@ -81,9 +82,24 @@ def get_reconciliation(name):
 
 
 @frappe.whitelist()
-def get_evaluations(filters=None):
+def get_evaluations(filters=None, search=None, limit=10):
+	"""The newest evaluations (10 by default), or the matches for the search text, and the total."""
 	_check_access()
-	return evaluations.list_evaluations(filters)
+	return evaluations.search_evaluations(filters, search, limit)
+
+
+@frappe.whitelist()
+def get_evaluation_summary(filters=None, limit=10, offset=0):
+	"""One page of Score by Storekeeper, plus Average by Question, for the chosen period."""
+	_check_access()
+	return EvaluationSummary(scope.resolve(filters)).data(_limit(limit), max(cint(offset), 0))
+
+
+@frappe.whitelist()
+def get_evaluation_history(filters=None, limit=10, offset=0):
+	"""One page of Score History: submitted evaluations per storekeeper, whatever the period."""
+	_check_access()
+	return EvaluationSummary(scope.resolve(filters)).history(_limit(limit), max(cint(offset), 0))
 
 
 @frappe.whitelist()

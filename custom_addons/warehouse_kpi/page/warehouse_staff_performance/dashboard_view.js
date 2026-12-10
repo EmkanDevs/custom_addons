@@ -14,16 +14,36 @@ const KPI_CARDS = [
 	["Cancelled", "cancelled", "Shown separately", "status:Cancelled", "red"],
 ];
 
+// One colour per transaction type, so a bar keeps its colour whatever its rank.
+const KPI_TYPE_COLOURS = {
+	"Purchase Receipt": "#2563eb",
+	"Material Return": "#16a34a",
+	"Petty Cash Receipt": "#0d9488",
+	"Other Material Receipt": "#0891b2",
+	"Material Issue": "#d97706",
+	"Supplier Return": "#dc2626",
+	"Stock Transfer": "#7c3aed",
+	"Stock Adjustment": "#db2777",
+	"Return Request": "#65a30d",
+	"MR Created": "#4f46e5",
+	"MR Issued": "#059669",
+	"Equipment Log": "#475569",
+};
+const KPI_TYPE_FALLBACK = ["#2563eb", "#16a34a", "#d97706", "#7c3aed", "#0d9488", "#dc2626"];
+const KPI_CHART_TYPES = [["line", "Line"], ["area", "Area"], ["bar", "Bars"], ["table", "Table"]];
+const KPI_CHART_GROUPS = [["day", "By day"], ["week", "By week"], ["month", "By month"]];
+
 class KpiDashboard {
 	constructor({ parent, on_drill }) {
 		this.on_drill = on_drill;
 		this.esc = frappe.utils.escape_html;
+		this.chart = { type: this.saved("type", "line"), group: this.saved("group", "day") };
 		this.$root = $(`
 			<div>
 				<div class="kpi-cards"></div>
 				<div class="kpi-grid-2">
 					<div class="kpi-box"><div class="kpi-box-title">${__("Transactions by Type")}</div><div class="kpi-type-bars"></div></div>
-					<div class="kpi-box"><div class="kpi-box-title">${__("Activity Trend")}</div><div class="kpi-trend"></div></div>
+					<div class="kpi-box kpi-chart-box"><div class="kpi-box-title"><span>${__("Activity Trend")}</span><span class="kpi-chart-controls">${this.chart_controls()}</span></div><div class="kpi-trend"></div></div>
 				</div>
 				<div class="kpi-grid-3">
 					<div class="kpi-box"><div class="kpi-box-title">${__("Received and Issued Quantity")}</div><div class="kpi-qty"></div></div>
@@ -33,6 +53,8 @@ class KpiDashboard {
 			</div>
 		`).appendTo(parent);
 		this.$root.on("click", "[data-drill]", (e) => this.on_drill($(e.currentTarget).data("drill")));
+		["type", "group"].forEach((key) =>
+			this.$root.on("change", `.kpi-chart-${key}`, (e) => this.set_chart(key, e.target.value)));
 	}
 
 	render(data) {
@@ -82,13 +104,17 @@ class KpiDashboard {
 		const bars = rows.map(([type, count], i) => `
 			<div class="kpi-bar-row" data-drill="type:${this.esc(type)}">
 				<span class="kpi-bar-label">${this.esc(__(type))}</span>
-				<span class="kpi-bar-track"><span class="kpi-bar-fill kpi-bar-${i % 2}" style="width:${(count / max) * 100}%"></span></span>
+				<span class="kpi-bar-track"><span class="kpi-bar-fill" style="width:${(count / max) * 100}%;background:${this.type_colour(type, i)}"></span></span>
 				<b class="kpi-bar-count">${count}</b>
 			</div>`);
 		const opening = data.totals.opening
 			? `<div class="kpi-note" data-drill="special:opening">${__("Opening entries, not counted above")}: ${data.totals.opening}</div>`
 			: "";
 		this.$root.find(".kpi-type-bars").html((bars.join("") || this.empty()) + opening);
+	}
+
+	type_colour(type, index) {
+		return KPI_TYPE_COLOURS[type] || KPI_TYPE_FALLBACK[index % KPI_TYPE_FALLBACK.length];
 	}
 
 	// Equipment Log split under the bars: documents by transaction type, rows by kind.
@@ -99,31 +125,117 @@ class KpiDashboard {
 		this.$root.find(".kpi-type-bars").append(html);
 	}
 
+	// ---- Activity Trend: the same data as a line, area, bars or a table, by day, week or month
+
+	chart_controls() {
+		const options = (items, current) => items.map(([key, label]) =>
+			`<option value="${key}" ${key === current ? "selected" : ""}>${__(label)}</option>`).join("");
+		return `<select class="kpi-chart-type form-control input-xs">${options(KPI_CHART_TYPES, this.chart.type)}</select>
+			<select class="kpi-chart-group form-control input-xs">${options(KPI_CHART_GROUPS, this.chart.group)}</select>`;
+	}
+
+	saved(key, fallback) {
+		try {
+			return localStorage.getItem(`kpi_chart_${key}`) || fallback;
+		} catch (e) {
+			return fallback;
+		}
+	}
+
+	set_chart(key, value) {
+		this.chart[key] = value;
+		try {
+			localStorage.setItem(`kpi_chart_${key}`, value);
+		} catch (e) {}
+		this.draw_trend();
+	}
+
 	render_trend(trend) {
+		this.trend = trend;
+		this.draw_trend();
+	}
+
+	trend_colours() {
+		return this.mode === "Draft" ? ["#d97706", "#fbbf24"]
+			: this.mode === "Cancelled" ? ["#dc2626", "#f87171"]
+			: this.mode === "Withdrawn" ? ["#64748b", "#94a3b8"]
+			: ["#2563eb", "#0d9488"];
+	}
+
+	draw_trend() {
+		// Drop the old chart first, or its resize watcher fires on a removed element.
+		if (this.chart_obj) {
+			try { this.chart_obj.destroy(); } catch (e) {}
+			this.chart_obj = null;
+		}
 		const el = this.$root.find(".kpi-trend").empty()[0];
-		if (!trend.transactions.some(Boolean)) {
+		const trend = this.trend;
+		if (!trend || !trend.transactions.some(Boolean)) {
 			el.innerHTML = this.empty();
 			return;
 		}
-		new frappe.Chart(el, {
-			type: "line",
+		const grouped = this.group_trend(trend, this.chart.group);
+		if (this.chart.type === "table") return this.draw_table(el, grouped);
+		// Each chart gets its own element, so a chart that is still finishing cannot touch the next one.
+		const host = el.appendChild(document.createElement("div"));
+		this.chart_obj = this.guard(this.draw_axis_chart(host, grouped, this.chart.type));
+	}
+
+	// A replaced chart must simply stop drawing; the library keeps redrawing on window resize.
+	guard(chart) {
+		const draw = chart.draw.bind(chart);
+		const destroy = chart.destroy.bind(chart);
+		chart.draw = (...args) => (chart.dead || !chart.parent.isConnected ? undefined : draw(...args));
+		chart.destroy = () => {
+			chart.dead = true;
+			destroy();
+		};
+		return chart;
+	}
+
+	// Sum the daily values into weeks (Monday start) or months.
+	group_trend(trend, mode) {
+		const series = [
+			{ name: "Transactions", values: trend.transactions },
+			{ name: "Item lines", values: trend.lines },
+		];
+		const dates = trend.dates;
+		if (mode === "day") return { labels: dates.map((d) => moment(d).format("DD/MM")), series, count: dates.length };
+		const key = (d) => (mode === "week" ? moment(d).startOf("isoWeek") : moment(d).startOf("month")).format("YYYY-MM-DD");
+		const keys = [...new Set(dates.map(key))];
+		const label = (k) => (mode === "week" ? `${__("Wk")} ${moment(k).format("DD/MM")}` : moment(k).format("MMM YY"));
+		const summed = series.map((s) => {
+			const totals = Object.fromEntries(keys.map((k) => [k, 0]));
+			dates.forEach((d, i) => (totals[key(d)] += s.values[i]));
+			return { name: s.name, values: keys.map((k) => totals[k]) };
+		});
+		return { labels: keys.map(label), series: summed, count: keys.length };
+	}
+
+	draw_axis_chart(el, { labels, series, count }, type) {
+		const bars = type === "bar";
+		return new frappe.Chart(el, {
+			type: bars ? "bar" : "line",
 			height: 260,
-			colors: this.mode === "Draft" ? ["#d97706", "#fbbf24"]
-				: this.mode === "Cancelled" ? ["#dc2626", "#f87171"]
-				: this.mode === "Withdrawn" ? ["#64748b", "#94a3b8"]
-				: ["#2563eb", "#0d9488"],
+			colors: this.trend_colours(),
 			// Ticks only on the x axis, so only the horizontal grid lines show.
 			axisOptions: { xIsSeries: true, xAxisMode: "tick", yAxisMode: "span" },
 			// Dots only while the range is short enough to keep them readable.
-			lineOptions: { regionFill: 0, hideDots: trend.dates.length > 31 ? 1 : 0, dotSize: 4 },
-			data: {
-				labels: trend.dates.map((d) => moment(d).format("DD/MM")),
-				datasets: [
-					{ name: __("Transactions"), values: trend.transactions },
-					{ name: __("Item lines"), values: trend.lines },
-				],
-			},
+			lineOptions: { regionFill: type === "area" ? 1 : 0, hideDots: count > 31 ? 1 : 0, dotSize: 4 },
+			barOptions: { spaceRatio: 0.4 },
+			data: { labels, datasets: series.map((s) => ({ name: __(s.name), values: s.values })) },
 		});
+	}
+
+	draw_table(el, { labels, series }) {
+		const sum = (values) => values.reduce((a, b) => a + b, 0);
+		const head = [__("Period"), ...series.map((s) => __(s.name))];
+		const rows = labels.map((label, i) => {
+			const cells = series.map((s) => `<td class="num">${s.values[i] || `<span class="text-muted">0</span>`}</td>`).join("");
+			return `<tr><td>${this.esc(label)}</td>${cells}</tr>`;
+		});
+		rows.push(`<tr class="kpi-total"><td>${__("Total")}</td>${series.map((s) => `<td class="num">${sum(s.values)}</td>`).join("")}</tr>`);
+		el.innerHTML = `<div class="kpi-scroll" style="max-height:300px;overflow:auto">${this.table(head, rows)}</div>`;
 	}
 
 	render_quantities(rows) {

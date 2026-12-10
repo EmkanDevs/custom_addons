@@ -62,7 +62,7 @@ class KpiPerformance {
 			if (clickable === false || !n) return `<td class="num ${n ? "" : "text-muted"}">${n}</td>`;
 			return `<td class="num"><a class="kpi-num" data-row="${i}" data-key="${key}" data-label="${this.esc(__(label))}">${n}</a></td>`;
 		}).join("");
-		return `<tr><td class="kpi-strong">${this.esc(r.storekeeper_name)}</td>
+		return `<tr><td class="kpi-strong">${KpiUi.person(r.storekeeper_name || r.storekeeper)}</td>
 			<td class="kpi-places">${this.esc(r.warehouses || "-")}</td>${cells}<td>${this.score(r.latest_score)}</td></tr>`;
 	}
 

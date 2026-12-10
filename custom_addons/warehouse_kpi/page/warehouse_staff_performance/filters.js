@@ -49,7 +49,7 @@ class KpiFilters {
 		};
 		add("period", {
 			fieldtype: "Select", label: __("Period"), slot: "period",
-			options: ["Today", "This Week", "This Month", "Custom Range"],
+			options: ["Today", "This Week", "This Month", "Last Month", "Custom Range"],
 		});
 		add("from_date", { fieldtype: "Date", label: __("From Date"), slot: "from" });
 		add("to_date", { fieldtype: "Date", label: __("To Date"), slot: "to" });
@@ -136,6 +136,10 @@ class KpiFilters {
 			return { from_date: monday, to_date: today };
 		}
 		if (period === "This Month") return { from_date: today.slice(0, 8) + "01", to_date: today };
+		if (period === "Last Month") {
+			const last = moment(today).subtract(1, "months");
+			return { from_date: last.startOf("month").format("YYYY-MM-DD"), to_date: last.endOf("month").format("YYYY-MM-DD") };
+		}
 		// A cleared date falls back to this month, the same default the server uses, so the data never goes stale.
 		return {
 			from_date: this.value("from_date") || today.slice(0, 8) + "01",

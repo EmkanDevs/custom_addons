@@ -13,7 +13,12 @@ DOCTYPE = "Warehouse Staff Evaluation"
 RATINGS = ("1", "2", "3", "4", "5")
 
 
-def list_evaluations(filters):
+LIST_FIELDS = ["name", "storekeeper", "storekeeper_name", "warehouse", "from_date", "to_date", "docstatus", "overall_score"]
+SEARCH_FIELDS = ("storekeeper_name", "storekeeper", "name", "warehouse")
+
+
+def _scoped(filters):
+	"""Filters and permission flags shared by every evaluation list."""
 	ctx = scope.resolve(filters)
 	f = ctx["filters"]
 	conds = {"docstatus": ["in", [0, 1]], "from_date": ["<=", f.to_date], "to_date": [">=", f.from_date]}
@@ -25,15 +30,37 @@ def list_evaluations(filters):
 		conds.update(docstatus=1, storekeeper=frappe.session.user)
 	if ctx["allowed_warehouses"]:
 		conds.setdefault("warehouse", ["in", ctx["allowed_warehouses"]])
-	rows = frappe.get_list(  # a storekeeper has no doctype access; own_view above limits the rows
-		DOCTYPE,
-		ignore_permissions=bool(ctx["own_view"]),
-		filters=conds,
-		fields=["name", "storekeeper", "storekeeper_name", "warehouse", "from_date", "to_date", "docstatus", "overall_score"],
-		order_by="from_date desc, creation desc",
-		limit_page_length=200,
+	return conds, bool(ctx["own_view"])
+
+
+def _get_list(conds, own_view, **kwargs):
+	# a storekeeper has no doctype access; own_view above limits the rows
+	return frappe.get_list(DOCTYPE, ignore_permissions=own_view, filters=conds, **kwargs)
+
+
+def list_evaluations(filters):
+	"""Every evaluation in scope, newest first (capped). Used by the Excel export."""
+	conds, own_view = _scoped(filters)
+	return _get_list(
+		conds, own_view, fields=LIST_FIELDS, order_by="from_date desc, creation desc", limit_page_length=200
 	)
-	return rows
+
+
+def search_evaluations(filters, search=None, limit=10):
+	"""The newest few evaluations in scope, or the best matches for the search text, plus the match count."""
+	conds, own_view = _scoped(filters)
+	search = (search or "").strip()
+	or_filters = [[field, "like", f"%{search}%"] for field in SEARCH_FIELDS] if search else None
+	rows = _get_list(
+		conds,
+		own_view,
+		or_filters=or_filters,
+		fields=LIST_FIELDS,
+		order_by="from_date desc, creation desc",
+		limit_page_length=max(1, min(cint(limit) or 10, 50)),
+	)
+	total = _get_list(conds, own_view, or_filters=or_filters, fields=["count(name) as total"])[0].total
+	return {"rows": rows, "total": total}
 
 
 def get_evaluation(name):

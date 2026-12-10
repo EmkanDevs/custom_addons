@@ -520,6 +520,15 @@ body[data-route="warehouse-staff-performance"] .page-head .title-text {
 	color: #ffffff !important;
 }
 
+.kpi-eval-search {
+	padding: 12px 12px 0;
+}
+
+.kpi-eval-more {
+	padding: 0 12px 12px;
+	font-size: 12px;
+}
+
 .kpi-eval-items {
 	padding: 12px;
 	display: flex;
@@ -721,3 +730,50 @@ body[data-route="warehouse-staff-performance"] .page-head .title-text {
 .kpi-mode-cancelled .kpi-mode-banner { background: #fee2e2; color: #991b1b; border-color: #fca5a5; }
 .kpi-mode-withdrawn .kpi-mode-banner { background: #f1f5f9; color: #334155; border-color: #cbd5e1; }
 .kpi-pill-slate { background: #e2e8f0; color: #334155; }
+
+/* ---------- Evaluations tab: score by storekeeper, average by question, score history ---------- */
+.kpi-person { display: inline-flex; align-items: center; gap: 7px; margin-right: 10px; white-space: nowrap; }
+.kpi-avatar {
+	flex: none; display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%;
+	font-size: 10.5px; font-weight: 700; letter-spacing: 0.02em; color: #ffffff;
+}
+.kpi-score-good .kpi-score-bar > span { background: #16a34a; }
+.kpi-score-mid .kpi-score-bar > span { background: #d97706; }
+.kpi-score-low .kpi-score-bar > span { background: #dc2626; }
+.kpi-score-good b { color: #15803d; }
+.kpi-score-mid b { color: #b45309; }
+.kpi-score-low b { color: #b91c1c; }
+[data-theme="dark"] .kpi-score-good b { color: #4ade80; }
+[data-theme="dark"] .kpi-score-mid b { color: #fbbf24; }
+[data-theme="dark"] .kpi-score-low b { color: #f87171; }
+.kpi-scroll.kpi-eval-questions { max-height: 480px; overflow-y: auto; }
+.kpi-eval-users .kpi-table thead th,
+.kpi-eval-questions .kpi-table thead th,
+.kpi-eval-history .kpi-table thead th { position: sticky; top: 0; z-index: 2; background: var(--subtle-fg); }
+.kpi-change { font-weight: 600; white-space: nowrap; }
+.kpi-up { color: #15803d; }
+.kpi-down { color: #b91c1c; }
+.kpi-flat { color: var(--text-muted); }
+[data-theme="dark"] .kpi-up { color: #4ade80; }
+[data-theme="dark"] .kpi-down { color: #f87171; }
+.kpi-spark polyline { stroke: #2563eb; stroke-width: 2; }
+.kpi-spark circle { fill: #2563eb; }
+.kpi-hint { display: inline-block; width: 15px; height: 15px; line-height: 15px; text-align: center; border-radius: 50%;
+	font-size: 10px; font-weight: 700; color: var(--text-muted); background: var(--control-bg, #f3f4f6); cursor: help; }
+.kpi-hist-sum { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; padding: 4px 14px 8px; }
+.kpi-hist-chart { padding: 0 8px; }
+.kpi-hist-note { padding: 4px 14px 10px; font-size: 13px; }
+.kpi-hist-questions { max-height: 320px; overflow-y: auto; }
+.kpi-empty-title { font-weight: 700; color: var(--text-color); }
+
+/* ---------- Dashboard: Activity Trend controls ---------- */
+.kpi-chart-box .kpi-box-title { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px; }
+.kpi-chart-controls { display: inline-flex; gap: 6px; }
+.kpi-chart-controls .form-control {
+	width: auto; height: 28px; padding: 2px 26px 2px 10px; font-size: 12.5px; font-weight: 500; cursor: pointer;
+	color: var(--text-color); background-color: var(--card-bg, #fff);
+	border: 1px solid var(--gray-400, #9ca3af); border-radius: 6px; box-shadow: none;
+}
+.kpi-chart-controls .form-control:hover { border-color: var(--kpi-blue); }
+.kpi-chart-controls .form-control:focus { border-color: var(--kpi-blue); box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.18); outline: none; }
+@media (max-width: 1100px) { .kpi-grid-2 { grid-template-columns: minmax(0, 1fr); } }

@@ -86,6 +86,8 @@ class DocSource:
 	credits_amendments = True
 	is_stock_doc = True
 	supports_withdrawn = False
+	# SQL boolean that marks a Draft as Withdrawn; set by each source that supports it.
+	withdrawn_sql = "0"
 
 	def fetch(self, q):
 		if not self.applies(q) or not q.users:
@@ -146,9 +148,9 @@ class DocSource:
 		if not self.supports_withdrawn:
 			return
 		if q.status == "Withdrawn":
-			conds.append("t.docstatus = 0 AND IFNULL(t.custom_is_withdrawn, 0) = 1")
+			conds.append(f"t.docstatus = 0 AND {self.withdrawn_sql}")
 		elif q.status == "Draft":
-			conds.append("IFNULL(t.custom_is_withdrawn, 0) = 0")
+			conds.append(f"NOT ({self.withdrawn_sql})")
 
 	def docstatuses(self, q):
 		return q.docstatuses
@@ -227,7 +229,6 @@ class DocSource:
 
 class StockEntrySource(DocSource):
 	doctype, child = "Stock Entry", "Stock Entry Detail"
-	supports_withdrawn = True
 	warehouse_sql = "IF(t.purpose = 'Material Receipt', c.t_warehouse, c.s_warehouse)"
 	stock_qty_sql, stock_uom_sql = "c.transfer_qty", "c.stock_uom"
 	txn_qty_sql, txn_uom_sql = "c.qty", "c.uom"
@@ -240,7 +241,6 @@ class StockEntrySource(DocSource):
 			"t.is_opening AS is_opening",
 			f"{_column_or_null('Stock Entry', 't', 'custom_petty_cash')} AS petty_cash",
 			f"{_column_or_null('Stock Entry', 't', 'custom_return_material_ref_doc')} AS ref",
-			"IFNULL(t.custom_is_withdrawn, 0) AS is_withdrawn",
 		)
 
 	def add_extra_conditions(self, q, conds, params):
@@ -254,9 +254,11 @@ class StockEntrySource(DocSource):
 class PurchaseReceiptSource(DocSource):
 	doctype, child = "Purchase Receipt", "Purchase Receipt Item"
 	supports_withdrawn = True
+	# Purchase Receipt is withdrawn through its workflow (Draft -> Withdrawn), not a checkbox.
+	withdrawn_sql = "IFNULL(t.workflow_state, '') = 'Withdrawn'"
 	stock_qty_sql, stock_uom_sql = "c.stock_qty", "c.stock_uom"
 	txn_qty_sql, txn_uom_sql = "c.qty", "c.uom"
-	extras = ("t.is_return AS is_return", "IFNULL(t.custom_is_withdrawn, 0) AS is_withdrawn")
+	extras = ("t.is_return AS is_return", f"IF({withdrawn_sql}, 1, 0) AS is_withdrawn")
 
 	def classify(self, r):
 		return "Supplier Return" if r.is_return else "Purchase Receipt"

@@ -265,7 +265,6 @@ doc_events = {
         ],
         "on_cancel":"custom_addons.custom_addons.doc_events.purchase_receipt.on_cancel",
         "after_insert":"custom_addons.custom_addons.doc_events.purchase_receipt.after_insert",
-        "before_submit": "custom_addons.warehouse_kpi.withdrawn.prevent_submit_if_withdrawn",
     },
     "Expense Claim":{
         "validate":"custom_addons.custom_addons.doc_events.expense_claim.validate",
@@ -353,7 +352,6 @@ doc_events = {
     },
     "Stock Entry": {
         "validate": "custom_addons.custom_addons.doc_events.stock_entry.validate",
-        "before_submit": "custom_addons.warehouse_kpi.withdrawn.prevent_submit_if_withdrawn",
     },
     
     
@@ -427,8 +425,6 @@ fixtures = [
             ["name", "in", ["Stock Entry-custom_petty_cash", "Stock Entry-custom_employee", "Stock Entry-custom_employee_name", "Stock Entry-custom_delivery_note"]],
             # Asset tracking links, same as cpc.
             ["name", "in", ["Driver History-custom_asset_movement", "IT Asset Assigned User2-custom_asset_movement"]],
-            # Warehouse KPI Withdrawn status, same as cpc.
-            ["name", "in", ["Stock Entry-custom_is_withdrawn", "Purchase Receipt-custom_is_withdrawn"]],
         ]
     },
     {
@@ -440,19 +436,19 @@ fixtures = [
     {
         "dt": "Workflow State",
         "filters": [
-            ["name", "in", ["Draft", "To Approve", "Approved", "Rejected", "Pending Technical/Quality", "Pending Procurement", "Pending Finance"]]
+            ["name", "in", ["Draft", "To Approve", "Approved", "Rejected", "Pending Technical/Quality", "Pending Procurement", "Pending Finance", "Withdrawn", "Send for Approval", "Pending Approval (Project Manager)", "Pending Approval (Accounting)", "Pending Approval(Department Head)", "Submitted"]]
         ]
     },
     {
         "dt": "Workflow Action Master",
         "filters": [
-            ["name", "in", ["Review", "Approve", "Reject", "Submit for Approval"]]
+            ["name", "in", ["Review", "Approve", "Reject", "Submit for Approval", "Withdraw", "Submit", "Reroute"]]
         ]
     },
     {
         "dt": "Workflow",
         "filters": [
-            ["name", "in", ["New Item Request Approval", "PO Amendment Log Approval"]]
+            ["name", "in", ["New Item Request Approval", "PO Amendment Log Approval", "Purchase Receipt V0.2"]]
         ]
     },
 ]

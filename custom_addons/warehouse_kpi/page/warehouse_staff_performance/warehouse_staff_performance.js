@@ -10,6 +10,7 @@ try {
 {% include "custom_addons/warehouse_kpi/page/warehouse_staff_performance/details_table.js" %}
 {% include "custom_addons/warehouse_kpi/page/warehouse_staff_performance/performance_view.js" %}
 {% include "custom_addons/warehouse_kpi/page/warehouse_staff_performance/differences_view.js" %}
+{% include "custom_addons/warehouse_kpi/page/warehouse_staff_performance/score_history.js" %}
 {% include "custom_addons/warehouse_kpi/page/warehouse_staff_performance/evaluations_view.js" %}
 {% include "custom_addons/warehouse_kpi/page/warehouse_staff_performance/evaluation_dialog.js" %}
 
@@ -89,7 +90,8 @@ class KpiPage {
 		this.evaluations = new KpiEvaluations({
 			parent: this.$body.find(".kpi-tab-evaluations").empty(),
 			can_evaluate: this.context.can_evaluate,
-			fetch: () => call("get_evaluations"),
+			call,
+			fetch: (search) => call("get_evaluations", { search }),
 			on_new: () => this.open_evaluation_dialog(null),
 			on_edit: (doc) => this.open_evaluation_dialog(doc),
 		});

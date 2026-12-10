@@ -61,5 +61,59 @@
   "name": "Pending Procurement",
   "style": "",
   "workflow_state_name": "Pending Procurement"
+ },
+ {
+  "docstatus": 0,
+  "doctype": "Workflow State",
+  "icon": "",
+  "modified": "2026-12-10 10:00:00.000000",
+  "name": "Withdrawn",
+  "style": "",
+  "workflow_state_name": "Withdrawn"
+ },
+ {
+  "icon": "",
+  "style": "",
+  "workflow_state_name": "Send for Approval",
+  "docstatus": 0,
+  "doctype": "Workflow State",
+  "modified": "2025-07-01 10:15:30.787755",
+  "name": "Send for Approval"
+ },
+ {
+  "icon": "",
+  "style": "",
+  "workflow_state_name": "Pending Approval (Project Manager)",
+  "docstatus": 0,
+  "doctype": "Workflow State",
+  "modified": "2024-11-21 14:01:13.468413",
+  "name": "Pending Approval (Project Manager)"
+ },
+ {
+  "icon": "",
+  "style": "",
+  "workflow_state_name": "Pending Approval (Accounting)",
+  "docstatus": 0,
+  "doctype": "Workflow State",
+  "modified": "2024-11-20 14:22:37.922169",
+  "name": "Pending Approval (Accounting)"
+ },
+ {
+  "icon": "",
+  "style": "",
+  "workflow_state_name": "Pending Approval(Department Head)",
+  "docstatus": 0,
+  "doctype": "Workflow State",
+  "modified": "2026-12-10 09:12:48.125621",
+  "name": "Pending Approval(Department Head)"
+ },
+ {
+  "icon": "",
+  "style": "",
+  "workflow_state_name": "Submitted",
+  "docstatus": 0,
+  "doctype": "Workflow State",
+  "modified": "2025-04-01 09:16:48.524995",
+  "name": "Submitted"
  }
 ]
