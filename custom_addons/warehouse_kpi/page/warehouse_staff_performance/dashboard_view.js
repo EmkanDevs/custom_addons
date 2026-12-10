@@ -263,7 +263,7 @@ class KpiDashboard {
 			["Amended by user", "Amendments this user made", totals.amended, "special:amended"],
 			["Cancelled documents", "Not counted as work", totals.cancelled, "status:Cancelled"],
 			["Draft documents", "Not yet submitted", totals.drafts, "status:Draft"],
-			["Withdrawn documents", "Drafts marked withdrawn", totals.withdrawn, "status:Withdrawn"],
+			["Withdrawn documents", "Drafts in Withdrawn state", totals.withdrawn, "status:Withdrawn"],
 		];
 		const html = items.map(([title, sub, n, drill]) => `
 			<div class="kpi-acc" data-drill="${drill}">

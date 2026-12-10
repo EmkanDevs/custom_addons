@@ -13,9 +13,10 @@ def execute():
 	# workflow_state column, which only exists once the workflow is installed.
 	if not frappe.db.has_column("Purchase Receipt", "workflow_state"):
 		sync_fixtures("custom_addons")
-	if frappe.db.has_column("Purchase Receipt", "custom_is_withdrawn") and frappe.db.exists(
-		"Workflow State", "Withdrawn"
-	):
+	if frappe.db.has_column("Purchase Receipt", "custom_is_withdrawn"):
+		# Never drop the checkbox unless its Withdrawn drafts could be moved first.
+		if not frappe.db.exists("Workflow State", "Withdrawn"):
+			frappe.throw("Workflow State 'Withdrawn' is missing, cannot move withdrawn Purchase Receipts.")
 		frappe.db.sql(
 			"""UPDATE `tabPurchase Receipt` SET workflow_state = 'Withdrawn'
 			WHERE docstatus = 0 AND IFNULL(custom_is_withdrawn, 0) = 1"""
