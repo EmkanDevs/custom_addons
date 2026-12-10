@@ -14,9 +14,10 @@ def execute():
 	if not frappe.db.has_column("Purchase Receipt", "workflow_state"):
 		sync_fixtures("custom_addons")
 	if frappe.db.has_column("Purchase Receipt", "custom_is_withdrawn"):
-		# Never drop the checkbox unless its Withdrawn drafts could be moved first.
-		if not frappe.db.exists("Workflow State", "Withdrawn"):
-			frappe.throw("Workflow State 'Withdrawn' is missing, cannot move withdrawn Purchase Receipts.")
+		# Fixtures sync after patches, so a site whose Purchase Receipt already has the
+		# workflow_state column may not have the Withdrawn state yet. Create it here so the
+		# update below always runs before the checkbox is dropped. The fixture sync keeps it.
+		_ensure_withdrawn_state()
 		frappe.db.sql(
 			"""UPDATE `tabPurchase Receipt` SET workflow_state = 'Withdrawn'
 			WHERE docstatus = 0 AND IFNULL(custom_is_withdrawn, 0) = 1"""
@@ -29,3 +30,10 @@ def _ensure_roles():
 	for role in WORKFLOW_ROLES:
 		if not frappe.db.exists("Role", role):
 			frappe.get_doc({"doctype": "Role", "role_name": role}).insert(ignore_permissions=True)
+
+
+def _ensure_withdrawn_state():
+	if not frappe.db.exists("Workflow State", "Withdrawn"):
+		frappe.get_doc({"doctype": "Workflow State", "workflow_state_name": "Withdrawn"}).insert(
+			ignore_permissions=True
+		)
