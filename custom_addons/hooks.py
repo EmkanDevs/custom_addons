@@ -372,12 +372,6 @@ scheduler_events = {
     "daily_maintenance": [
         "custom_addons.custom_addons.override.asset.post_depreciation_entries"
     ],
-    "weekly": [
-        "custom_addons.custom_addons.doc_events.timesheet.auto_submit_upcoming_timesheets"
-    ],
-    "monthly": [
-        "custom_addons.custom_addons.doc_events.timesheet.auto_submit_upcoming_timesheets"
-    ]
 }
 
 doctype_js = {
