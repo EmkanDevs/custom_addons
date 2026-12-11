@@ -1,0 +1,142 @@
+/* Accounts Staff Performance page. The warehouse and IT styles are the base (see the main file), this only adds to them. */
+
+/* The red bar colour is not in the IT sheet: expense claims use it. */
+.kpi-bar-fill.it-fill-red { --it-accent: #dc2626; }
+
+/* Under each number of the Performance Report, the amount in small grey text. */
+.ac-sub { font-size: 11.5px; line-height: 1.2; white-space: nowrap; }
+
+/* A filter link in the Records title row. */
+.ac-clear { cursor: pointer; }
+
+/* Six document cards: three to a row on a normal screen, six on a wide one. */
+body[data-route="accounts-staff-performance"] .kpi-cards.ac-summary:has(> .kpi-stat:nth-child(6):last-child) {
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+@media (min-width: 1500px) {
+	body[data-route="accounts-staff-performance"] .kpi-cards.ac-summary:has(> .kpi-stat:nth-child(6):last-child) {
+		grid-template-columns: repeat(6, minmax(0, 1fr));
+	}
+}
+
+/* On a narrow screen the chart title holds three dropdowns. Let them wrap, and let the grid column shrink below its content. */
+.it-chart-box .kpi-box-title { flex-wrap: wrap; row-gap: 6px; }
+@media (max-width: 1100px) {
+	body[data-route="accounts-staff-performance"] .kpi-grid-2 { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Dark mode: the evaluation detail name and card values inherit black from the warehouse sheet. */
+[data-theme="dark"] body[data-route="accounts-staff-performance"] .kpi-eval-title,
+[data-theme="dark"] body[data-route="accounts-staff-performance"] .kpi-eval-card b,
+[data-theme="dark"] body[data-route="accounts-staff-performance"] .kpi-eval-head b,
+[data-theme="dark"] body[data-route="accounts-staff-performance"] .kpi-eval-remarks b {
+	color: var(--text-color) !important;
+}
+
+/* Four tabs do not fit on a phone. Let the tab row scroll sideways instead of widening the whole page. */
+body[data-route="accounts-staff-performance"] .kpi-tabs {
+	overflow-x: auto;
+	overflow-y: hidden;
+	scrollbar-width: none;
+	max-width: 100%;
+}
+body[data-route="accounts-staff-performance"] .kpi-tabs::-webkit-scrollbar { display: none; }
+body[data-route="accounts-staff-performance"] .kpi-tab { flex: 0 0 auto; white-space: nowrap; }
+
+/* Change against the previous period, and the days-to-submit note, at the foot of a card. */
+.ac-card-foot { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 6px; font-size: 12px; }
+.ac-change { font-weight: 600; white-space: nowrap; }
+.ac-up { color: #15803d; }
+.ac-down { color: #b91c1c; }
+.ac-flat, .ac-new { color: var(--text-muted); }
+.ac-days { color: var(--text-muted); white-space: nowrap; }
+.ac-compare-note { font-size: 12px; margin: -4px 0 12px; }
+[data-theme="dark"] body[data-route="accounts-staff-performance"] .ac-up { color: #4ade80; }
+[data-theme="dark"] body[data-route="accounts-staff-performance"] .ac-down { color: #f87171; }
+
+/* Score history lines. */
+.ac-spark polyline { stroke: #2563eb; stroke-width: 2; }
+.ac-spark circle { fill: #2563eb; }
+
+/* A "?" that explains a number. */
+.ac-hint { display: inline-block; width: 15px; height: 15px; line-height: 15px; text-align: center; border-radius: 50%;
+	font-size: 10px; font-weight: 700; color: var(--text-muted); background: var(--control-bg, #f3f4f6); cursor: help; }
+.ac-hint:hover, .ac-hint:focus { color: var(--text-color); }
+
+/* The numbers above the ratings in the evaluation dialog. */
+.ac-facts { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 4px; }
+.ac-fact { flex: 1 1 90px; padding: 8px 10px; border: 1px solid var(--border-color); border-radius: 8px; }
+.ac-fact b { display: block; font-size: 18px; color: var(--text-color); }
+.ac-fact span { font-size: 11.5px; color: var(--text-muted); }
+.ac-facts-note { font-size: 12px; margin-bottom: 8px; }
+
+/* Phone: the evaluation title and its status pill wrap instead of running past the edge, and Frappe's row
+   wrapper may not widen the page. clip, not hidden, so the sticky bar keeps working. */
+body[data-route="accounts-staff-performance"] .kpi-eval-head { flex-wrap: wrap; gap: 8px; }
+body[data-route="accounts-staff-performance"] .kpi-eval-head > div { min-width: 0; overflow-wrap: anywhere; }
+body[data-route="accounts-staff-performance"] .page-container { overflow-x: clip; }
+
+/* The By tables (supplier, customer, entry type ...) and By Project scroll inside their box when the list is long.
+   The header row stays on top (see the sticky header rule borrowed from the IT sheet). */
+.kpi-scroll.ac-by,
+.kpi-scroll.ac-projects { max-height: 340px; overflow-y: auto; }
+
+/* My To-Do panel: one card per kind of work, each with its own colour, oldest items first. */
+.ac-todo-title { display: inline-flex; align-items: center; gap: 8px; }
+.ac-todo-total { font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 999px; background: #fef3c7; color: #92400e; }
+.ac-todo-total-ok { background: #dcfce7; color: #166534; }
+.ac-todo-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; padding: 6px 14px 14px; }
+@media (max-width: 900px) { .ac-todo-grid { grid-template-columns: 1fr; } }
+.ac-todo-group { --acc: #d97706; --acc-bg: #fffbeb; display: flex; flex-direction: column; min-width: 0; padding: 12px 12px 10px;
+	border: 1px solid var(--border-color); border-top: 3px solid var(--acc); border-radius: 10px; background: linear-gradient(180deg, var(--acc-bg), transparent 70px), var(--card-bg, #fff); }
+.ac-todo-red { --acc: #dc2626; --acc-bg: #fef2f2; }
+.ac-todo-purple { --acc: #7c3aed; --acc-bg: #f5f3ff; }
+.ac-todo-head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.ac-todo-icon { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; width: 32px; height: 32px; border-radius: 50%;
+	background: color-mix(in srgb, var(--acc) 16%, transparent); color: var(--acc); }
+.ac-todo-name { display: flex; flex-direction: column; min-width: 0; flex: 1 1 auto; line-height: 1.25; }
+.ac-todo-hint { font-size: 11.5px; color: var(--text-muted); }
+.ac-todo-count { font-size: 24px; font-weight: 700; line-height: 1; color: var(--acc); }
+.ac-todo-list { display: flex; flex-direction: column; gap: 4px; }
+.ac-todo-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 8px; border-radius: 8px;
+	border: 1px solid transparent; background: var(--subtle-fg, rgba(0, 0, 0, 0.03)); font-size: 12.5px; cursor: pointer; text-decoration: none; color: var(--text-color); }
+.ac-todo-row:hover { border-color: var(--acc); background: color-mix(in srgb, var(--acc) 8%, transparent); text-decoration: none; }
+.ac-todo-main { display: flex; flex-direction: column; flex: 1 1 0; min-width: 0; }
+.ac-todo-main .text-muted { white-space: normal; }
+.ac-todo-main b { overflow-wrap: anywhere; color: var(--text-color); }
+.ac-todo-main .text-muted { font-size: 11.5px; overflow-wrap: anywhere; }
+.ac-todo-age { flex: 0 0 auto; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+.ac-age-ok { background: #dcfce7; color: #166534; }
+.ac-age-warn { background: #fef3c7; color: #92400e; }
+.ac-age-late { background: #fee2e2; color: #991b1b; }
+.ac-todo-more { display: inline-block; margin-top: 8px; font-size: 12.5px; font-weight: 600; cursor: pointer; color: var(--acc); }
+.ac-todo-none { display: flex; align-items: center; gap: 6px; padding: 8px; font-size: 12.5px; color: var(--text-muted); }
+.ac-todo-clear { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 18px 14px 22px; text-align: center; font-size: 13px; }
+.ac-todo-clear svg { padding: 10px; box-sizing: content-box; border-radius: 50%; background: #dcfce7; color: #16a34a; margin-bottom: 4px; }
+[data-theme="dark"] body[data-route="accounts-staff-performance"] .ac-todo-group { --acc-bg: color-mix(in srgb, var(--acc) 14%, transparent); }
+[data-theme="dark"] body[data-route="accounts-staff-performance"] .ac-todo-total { background: #3a2f0b; color: #fcd34d; }
+[data-theme="dark"] body[data-route="accounts-staff-performance"] .ac-todo-total-ok,
+[data-theme="dark"] body[data-route="accounts-staff-performance"] .ac-todo-clear svg { background: #12351f; color: #4ade80; }
+[data-theme="dark"] body[data-route="accounts-staff-performance"] .ac-age-ok { background: #12351f; color: #4ade80; }
+[data-theme="dark"] body[data-route="accounts-staff-performance"] .ac-age-warn { background: #3a2f0b; color: #fcd34d; }
+[data-theme="dark"] body[data-route="accounts-staff-performance"] .ac-age-late { background: #3f1515; color: #fca5a5; }
+.ac-nudge { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; margin: 0 0 10px; padding: 9px 12px;
+	border: 1px solid #fcd34d; border-radius: 8px; background: #fffbeb; color: #92400e; font-size: 13px; }
+.ac-nudge a { cursor: pointer; font-weight: 600; }
+.ac-nudge-x { font-size: 18px; line-height: 1; text-decoration: none; }
+[data-theme="dark"] body[data-route="accounts-staff-performance"] .ac-nudge { background: #3a2f0b; border-color: #8a6d12; color: #fcd34d; }
+
+/* Score History for one person. */
+.ac-hist-sum { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; padding: 4px 14px 8px; }
+.ac-hist-chart { padding: 0 8px; }
+.ac-hist-note { padding: 4px 14px 10px; font-size: 13px; }
+.ac-hist-questions { max-height: 320px; overflow-y: auto; }
+
+/* The "View as" menu opens from the page title and drops over the sticky tab bar. The title must sit above the bar,
+   or the bar hides the menu. The bar is under the title, so nothing else overlaps. */
+body[data-route="accounts-staff-performance"] .page-head { z-index: 30; }
+
+/* Team average under a card, and the row under one person in the Performance Report. */
+.ac-team { margin-top: 4px; font-size: 12px; color: var(--text-muted); }
+.ac-team b { color: var(--text-color); }
+.ac-team-row td { color: var(--text-muted); font-style: italic; border-top: 2px solid var(--border-color); }

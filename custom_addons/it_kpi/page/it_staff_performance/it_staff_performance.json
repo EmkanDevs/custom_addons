@@ -1,0 +1,19 @@
+{
+ "content": null,
+ "doctype": "Page",
+ "idx": 0,
+ "module": "IT KPI",
+ "name": "it-staff-performance",
+ "owner": "Administrator",
+ "page_name": "it-staff-performance",
+ "roles": [
+  {"role": "IT Support User"},
+  {"role": "IT Support Manager"},
+  {"role": "System Manager"}
+ ],
+ "script": null,
+ "standard": "Yes",
+ "style": null,
+ "system_page": 0,
+ "title": "IT Staff Performance Dashboard"
+}

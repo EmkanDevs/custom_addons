@@ -1,0 +1,111 @@
+// New / edit evaluation dialog. Only collects input; the server validates everything.
+
+class AcEvaluationDialog {
+	constructor({ form, doc, on_saved }) {
+		this.form = form; // from get_evaluation_form
+		this.doc = doc; // existing draft, or null
+		this.on_saved = on_saved;
+		this.questions = doc ? doc.ratings.map((r) => r.question) : form.questions;
+		this.ratings = doc ? doc.ratings.map((r) => r.rating || 0) : this.questions.map(() => 0);
+		this.build();
+	}
+
+	build() {
+		this.dialog = new frappe.ui.Dialog({
+			title: this.doc ? __("Edit Accounts Staff Evaluation") : __("New Accounts Staff Evaluation"),
+			size: "large",
+			fields: [
+				{ fieldname: "accountant", fieldtype: "Link", options: "User", label: __("Accountant"), reqd: 1, change: () => this.load_facts(),
+					get_query: () => ({ query: "custom_addons.accounts_kpi.scope.get_team_users_query" }) },
+				{ fieldtype: "Column Break" },
+				{ fieldname: "from_date", fieldtype: "Date", label: __("From Date"), reqd: 1, change: () => this.load_facts() },
+				{ fieldtype: "Column Break" },
+				{ fieldname: "to_date", fieldtype: "Date", label: __("To Date"), reqd: 1, change: () => this.load_facts() },
+				{ fieldtype: "Section Break" },
+				{ fieldname: "facts_html", fieldtype: "HTML" },
+				{ fieldname: "ratings_html", fieldtype: "HTML" },
+				{ fieldname: "remarks", fieldtype: "Small Text", label: __("Manager Remarks (optional)") },
+			],
+			primary_action_label: __("Submit Evaluation"),
+			primary_action: () => this.save(1),
+			secondary_action_label: __("Save Draft"),
+			secondary_action: () => this.save(0),
+		});
+		this.dialog.set_values({
+			accountant: this.doc?.accountant,
+			from_date: this.doc?.from_date || this.form.from_date,
+			to_date: this.doc?.to_date || this.form.to_date,
+			remarks: this.doc?.remarks,
+		});
+		this.render_ratings();
+		this.load_facts();
+		this.dialog.$wrapper.find(".modal-title").after(`<span class="kpi-score-badge"></span>`);
+		this.update_score();
+		this.dialog.show();
+	}
+
+	// The person's numbers for the period, so the evaluator rates with the facts in view.
+	// Dates and the name change one after another, so wait a moment before asking.
+	load_facts() {
+		clearTimeout(this.facts_timer);
+		this.facts_timer = setTimeout(() => this.fetch_facts(), 300);
+	}
+
+	fetch_facts() {
+		const { accountant, from_date, to_date } = this.dialog.get_values(true) || {};
+		const box = this.dialog.get_field("facts_html").$wrapper;
+		if (!accountant || !from_date || !to_date || from_date > to_date) return box.empty();
+		const token = (this.facts_token = (this.facts_token || 0) + 1);
+		frappe.xcall(AC_API + "get_evaluation_facts", { accountant, from_date, to_date }).then((row) => {
+			if (token === this.facts_token) box.html(this.facts_html(row));
+		});
+	}
+
+	facts_html(r) {
+		if (!r) return "";
+		const item = (label, value) => `<div class="ac-fact"><b>${value}</b><span>${AcUi.esc(__(label))}</span></div>`;
+		const days = r.avg_days == null ? "-" : r.avg_days;
+		return `<div class="ac-facts">
+			${item("Documents", r.total_docs)}${item("Drafts", r.total_drafts)}${item("Cancelled", r.cancelled)}
+			${item("No Project", r.no_project)}${item("Avg Days to Submit", days)}
+		</div><div class="text-muted ac-facts-note">${__("Numbers for the chosen accountant and dates.")}</div>`;
+	}
+
+	render_ratings() {
+		const esc = AcUi.esc;
+		const html = this.questions.map((q, i) => `
+			<div class="kpi-rate-box"><div><b>${i + 1}. ${esc(q)}</b></div>
+				<div class="kpi-rate-row" data-q="${i}">
+					${[1, 2, 3, 4, 5].map((n) => `<button type="button" class="kpi-rate ${this.ratings[i] === n ? "on" : ""}" data-v="${n}">${n}</button>`).join("")}
+				</div></div>`);
+		const $html = this.dialog.get_field("ratings_html").$wrapper.html(html.join(""));
+		$html.on("click", ".kpi-rate", (e) => {
+			const $b = $(e.currentTarget);
+			this.ratings[$b.parent().data("q")] = +$b.data("v");
+			$b.siblings().removeClass("on");
+			$b.addClass("on");
+			this.update_score();
+		});
+	}
+
+	update_score() {
+		const given = this.ratings.filter(Boolean);
+		const text = given.length ? (given.reduce((a, b) => a + b, 0) / given.length).toFixed(2) + "/5" : "-";
+		this.dialog.$wrapper.find(".kpi-score-badge").text(`${__("Score")}: ${text}`);
+	}
+
+	save(submit) {
+		const v = this.dialog.get_values();
+		if (!v) return;
+		const data = {
+			name: this.doc?.name, accountant: v.accountant, from_date: v.from_date, to_date: v.to_date,
+			overall_remarks: v.remarks,
+			ratings: this.questions.map((question, i) => ({ question, rating: this.ratings[i] || "", remarks: this.doc?.ratings[i].remarks })),
+		};
+		frappe.xcall(AC_API + "save_evaluation", { data, submit }).then((name) => {
+			this.dialog.hide();
+			frappe.show_alert({ message: submit ? __("Evaluation submitted") : __("Draft saved"), indicator: "green" });
+			this.on_saved(name);
+		});
+	}
+}

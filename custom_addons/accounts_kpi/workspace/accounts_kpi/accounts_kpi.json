@@ -1,0 +1,61 @@
+{
+ "charts": [],
+ "content": "[{\"id\":\"ac_h0\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h4\\\">Dashboard</span>\",\"col\":12}},{\"id\":\"ac_s00\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Dashboard\",\"col\":4}},{\"id\":\"ac_sp0\",\"type\":\"spacer\",\"data\":{\"col\":12}},{\"id\":\"ac_h2\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h4\\\">Evaluation</span>\",\"col\":12}},{\"id\":\"ac_s20\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Accounts Staff Evaluation\",\"col\":4}},{\"id\":\"ac_s21\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Evaluation Settings\",\"col\":4}},{\"id\":\"ac_sp1\",\"type\":\"spacer\",\"data\":{\"col\":12}},{\"id\":\"ac_h1\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h4\\\">Reports</span>\",\"col\":12}},{\"id\":\"ac_s10\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Performance Report\",\"col\":4}},{\"id\":\"ac_s11\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Activity Detail\",\"col\":4}}]",
+ "creation": "2026-12-09 12:00:00.000000",
+ "custom_blocks": [],
+ "docstatus": 0,
+ "doctype": "Workspace",
+ "for_user": "",
+ "hide_custom": 0,
+ "icon": "accounting",
+ "indicator_color": "blue",
+ "is_hidden": 0,
+ "label": "Accounts KPI",
+ "links": [],
+ "modified": "2026-12-09 15:30:00.000000",
+ "modified_by": "Administrator",
+ "module": "Accounts KPI",
+ "name": "Accounts KPI",
+ "number_cards": [],
+ "owner": "Administrator",
+ "parent_page": "",
+ "public": 1,
+ "quick_lists": [],
+ "roles": [],
+ "sequence_id": 56.0,
+ "shortcuts": [
+  {
+   "doc_view": "",
+   "label": "Dashboard",
+   "link_to": "accounts-staff-performance",
+   "type": "Page"
+  },
+  {
+   "doc_view": "",
+   "label": "Performance Report",
+   "link_to": "Accounts Staff Performance Report",
+   "report_ref_doctype": "Payment Entry",
+   "type": "Report"
+  },
+  {
+   "doc_view": "",
+   "label": "Activity Detail",
+   "link_to": "Accounts Activity Detail",
+   "report_ref_doctype": "Payment Entry",
+   "type": "Report"
+  },
+  {
+   "doc_view": "List",
+   "label": "Accounts Staff Evaluation",
+   "link_to": "Accounts Staff Evaluation",
+   "type": "DocType"
+  },
+  {
+   "doc_view": "",
+   "label": "Evaluation Settings",
+   "link_to": "Accounts Staff Evaluation Settings",
+   "type": "DocType"
+  }
+ ],
+ "title": "Accounts KPI"
+}

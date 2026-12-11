@@ -1,0 +1,30 @@
+{
+ "add_total_row": 0,
+ "columns": [],
+ "disabled": 0,
+ "docstatus": 0,
+ "doctype": "Report",
+ "filters": [],
+ "idx": 0,
+ "is_standard": "Yes",
+ "modified": "2026-12-04 17:10:00.000000",
+ "modified_by": "Administrator",
+ "module": "IT KPI",
+ "name": "IT Staff Performance Report",
+ "owner": "Administrator",
+ "prepared_report": 0,
+ "ref_doctype": "Helpdesk Request",
+ "report_name": "IT Staff Performance Report",
+ "report_type": "Script Report",
+ "roles": [
+  {
+   "role": "IT Support User"
+  },
+  {
+   "role": "IT Support Manager"
+  },
+  {
+   "role": "System Manager"
+  }
+ ]
+}

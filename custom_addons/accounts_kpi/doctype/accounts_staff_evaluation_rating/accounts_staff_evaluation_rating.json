@@ -1,0 +1,52 @@
+{
+ "actions": [],
+ "creation": "2026-12-09 15:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "index_web_pages_for_search": 1,
+ "links": [],
+ "modified": "2026-12-09 15:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Accounts KPI",
+ "name": "Accounts Staff Evaluation Rating",
+ "owner": "Administrator",
+ "row_format": "Dynamic",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "editable_grid": 1,
+ "field_order": [
+  "question",
+  "rating",
+  "remarks"
+ ],
+ "grid_page_length": 50,
+ "istable": 1,
+ "permissions": [],
+ "fields": [
+  {
+   "columns": 5,
+   "fieldname": "question",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Question",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "columns": 2,
+   "fieldname": "rating",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Rating",
+   "options": "\n1\n2\n3\n4\n5"
+  },
+  {
+   "columns": 5,
+   "fieldname": "remarks",
+   "fieldtype": "Small Text",
+   "in_list_view": 1,
+   "label": "Remarks"
+  }
+ ]
+}

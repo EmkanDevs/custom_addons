@@ -1,0 +1,19 @@
+{
+ "content": null,
+ "doctype": "Page",
+ "idx": 0,
+ "module": "Accounts KPI",
+ "name": "accounts-staff-performance",
+ "owner": "Administrator",
+ "page_name": "accounts-staff-performance",
+ "roles": [
+  {"role": "Accounts User"},
+  {"role": "Accounts Manager"},
+  {"role": "System Manager"}
+ ],
+ "script": null,
+ "standard": "Yes",
+ "style": null,
+ "system_page": 0,
+ "title": "Accounts Staff Performance Dashboard"
+}

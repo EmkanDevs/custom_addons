@@ -1,2 +1,4 @@
 Custom Addons
 Warehouse KPI
+IT KPI
+Accounts KPI
