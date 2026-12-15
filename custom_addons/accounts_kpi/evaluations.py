@@ -20,6 +20,8 @@ def list_evaluations(filters):
 	if f.get("accountant"):
 		conds["accountant"] = f.accountant
 	if ctx["staff_only"]:  # a staff user sees only their own submitted evaluations
+		if f.get("accountant") and f.accountant != frappe.session.user:
+			return []
 		conds.update(docstatus=1, accountant=frappe.session.user)
 	return frappe.get_list(  # staff have no doctype access; staff_only above limits the rows
 		DOCTYPE,

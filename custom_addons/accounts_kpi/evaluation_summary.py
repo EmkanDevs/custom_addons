@@ -14,6 +14,8 @@ IN_RANGE = "e.docstatus = 1 AND e.from_date <= %(to_date)s AND e.to_date >= %(fr
 class EvaluationSummary:
 	def __init__(self, ctx):
 		self.users = users_in_scope(ctx)
+		if ctx.get("staff_only"):  # an Accounts User sees only their own evaluation scores
+			self.users = [u for u in self.users if u == frappe.session.user]
 		self.params = {
 			"from_date": ctx["filters"].from_date,
 			"to_date": ctx["filters"].to_date,

@@ -61,7 +61,7 @@ class AcPage {
 
 	// The banner is for a person looking at their own records. It ignores the filters, so it does not flicker with them.
 	load_nudge() {
-		if (!this.filters.locked) return this.nudge.show(null);
+		if (!this.staff_view) return this.nudge.show(null);
 		frappe.xcall(AC_API + "get_nudges", { view_as: this.view_as }).then((nudges) => this.nudge.show(nudges));
 	}
 
@@ -108,8 +108,8 @@ class AcPage {
 
 	apply_view() {
 		this.views.evaluations.set_can_evaluate(this.context.can_evaluate && this.view_as !== "Accounts User");
-		const locked = this.filters.set_user_locked(this.view_as === "Accounts User" || this.context.is_staff_only);
-		return locked.then(() => this.load_nudge());
+		this.staff_view = this.view_as === "Accounts User" || this.context.is_staff_only;
+		return this.filters.set_staff_view(this.staff_view).then(() => this.load_nudge());
 	}
 
 	// Open the records behind a number: pick the user, switch to the Dashboard, then load it with the choice.

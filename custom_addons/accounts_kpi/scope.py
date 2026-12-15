@@ -13,13 +13,13 @@ STAFF_ROLE = "Accounts User"
 MANAGER_ROLE = "Accounts Manager"
 # The own-records view a manager may switch to.
 STAFF_VIEW = "Accounts User"
-# The team is the active employees of these departments (and their sub-departments) who have a user.
-DEPARTMENT_LABELS = ("Finance", "Accounts", "Accounting")
 MAX_RANGE_DAYS = 366
 
+# The team is every user holding the staff or manager role.
+TEAM_ROLES = (STAFF_ROLE, MANAGER_ROLE)
 _TEAM_SQL = """
-	SELECT e.user_id FROM `tabEmployee` e
-	WHERE e.status = 'Active' AND e.department IN %(departments)s AND IFNULL(e.user_id, '') != ''
+	SELECT hr.parent FROM `tabHas Role` hr
+	WHERE hr.role IN %(roles)s AND hr.parenttype = 'User' AND hr.parent NOT IN ('Administrator', 'Guest')
 """
 
 
@@ -31,14 +31,14 @@ def resolve(filters=None):
 
 	roles = frappe.get_roles()
 	is_manager = MANAGER_ROLE in roles or "System Manager" in roles
-	# "View as Accounts User" only narrows to own records, so any role may ask for it.
+	# "View as Accounts User" only narrows what a manager sees, so any role may ask for it.
+	# staff_only no longer limits whose numbers are shown: an Accounts User may pick any accountant.
+	# It still limits evaluations to the user's own submitted ones (see EvaluationSummary and evaluations.py).
 	staff_only = not is_manager or filters.get("view_as") == STAFF_VIEW
 
-	if staff_only:
-		allowed_users = [frappe.session.user]
-		filters.accountant = frappe.session.user
-	else:
-		allowed_users = team()
+	allowed_users = team()
+	if staff_only and frappe.session.user not in allowed_users:
+		allowed_users.append(frappe.session.user)
 
 	if filters.get("accountant") and filters.accountant not in allowed_users:
 		frappe.throw(_("You cannot view data for this user."), frappe.PermissionError)
@@ -63,10 +63,10 @@ def full_names(users):
 
 
 def team():
-	"""Enabled users who are active employees of an accounts department."""
+	"""Enabled users who hold the Accounts User or Accounts Manager role."""
 	return frappe.db.sql_list(
 		f"SELECT u.name FROM `tabUser` u WHERE u.enabled = 1 AND u.name IN ({_TEAM_SQL})",
-		{"departments": departments()},
+		{"roles": TEAM_ROLES},
 	)
 
 
@@ -83,22 +83,9 @@ def get_team_users_query(doctype, txt, searchfield, start, page_len, filters, as
 		ORDER BY u.full_name ASC
 		LIMIT %(start)s, %(page_len)s
 		""",
-		{"txt": f"%{txt}%", "start": start, "page_len": page_len, "departments": departments()},
+		{"txt": f"%{txt}%", "start": start, "page_len": page_len, "roles": TEAM_ROLES},
 		as_dict=as_dict,
 	)
-
-
-def departments():
-	"""Accounts Department records, found by department name (the record id may carry a company suffix).
-
-	Returns a tuple that is safe in an SQL IN clause.
-	"""
-	found = set(frappe.get_all("Department", filters={"department_name": ["in", DEPARTMENT_LABELS]}, pluck="name"))
-	for name in list(found):
-		bounds = frappe.db.get_value("Department", name, ["lft", "rgt"])
-		if bounds and bounds[0] and bounds[1]:
-			found |= set(frappe.get_all("Department", filters={"lft": [">", bounds[0]], "rgt": ["<", bounds[1]]}, pluck="name"))
-	return tuple(sorted(found)) or ("",)
 
 
 def _parse(filters):

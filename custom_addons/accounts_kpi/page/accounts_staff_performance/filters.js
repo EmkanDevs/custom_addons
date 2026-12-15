@@ -45,25 +45,20 @@ class AcFilters {
 		});
 	}
 
-	// A staff user sees their own name, read only. The server applies the same rule.
-	// Leaving the locked state clears the value so it cannot linger.
-	set_user_locked(locked) {
-		this.locked = locked;
-		const done = this.set_silently({ accountant: locked ? frappe.session.user : "" });
-		const control = this.controls.accountant;
-		control.df.read_only = locked ? 1 : 0;
-		control.refresh();
-		return done; // resolves once the value is really set, so callers can refresh safely
+	// A staff user starts on their own name but may pick any accountant. Managers start on the whole team.
+	set_staff_view(staff) {
+		this.default_user = staff ? frappe.session.user : "";
+		return this.set_silently({ accountant: this.default_user }); // resolves once the value is really set
 	}
 
 	// Clicking a person in a table narrows every tab to them.
 	pick_user(user) {
-		if (!this.locked) this.controls.accountant.set_value(user);
+		this.controls.accountant.set_value(user);
 	}
 
-	// Back to this month, no dates, no user. A locked user stays their own name.
+	// Back to this month, no dates, and the starting user (own name for staff, nobody for managers).
 	apply_defaults() {
-		const user = this.locked ? frappe.session.user : "";
+		const user = this.default_user || "";
 		return this.set_silently({ period: "This Month", from_date: "", to_date: "", accountant: user, project: "" })
 			.then(() => this.sync_ui());
 	}
@@ -91,7 +86,7 @@ class AcFilters {
 			period: this.value("period") !== "This Month",
 			from: custom,
 			to: custom,
-			accountant: !!this.value("accountant") && !this.locked,
+			accountant: !!this.value("accountant") && this.value("accountant") !== this.default_user,
 			project: !!this.value("project"),
 		};
 		Object.entries(active).forEach(([key, on]) => this.$root.find(`.kpi-f-${key}`).toggleClass("kpi-filter-active", on));
@@ -106,7 +101,7 @@ class AcFilters {
 		const chips = [];
 		if (period === "Custom Range") chips.push(["period", `${__("Period")}: ${this.fmt(from_date)} - ${this.fmt(to_date)}`]);
 		else if (period !== "This Month") chips.push(["period", `${__("Period")}: ${__(period)}`]);
-		if (this.value("accountant") && !this.locked) chips.push(["accountant", `${__("Accountant")}: ${this.value("accountant")}`]);
+		if (this.value("accountant") && this.value("accountant") !== this.default_user) chips.push(["accountant", `${__("Accountant")}: ${this.value("accountant")}`]);
 		if (this.value("project")) chips.push(["project", `${__("Project")}: ${this.value("project")}`]);
 		const html = chips.map(([key, label]) =>
 			`<span class="it-chip">${frappe.utils.escape_html(label)}<a class="it-chip-x" data-key="${key}" title="${__("Remove")}">&times;</a></span>`
