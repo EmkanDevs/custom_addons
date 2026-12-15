@@ -1,0 +1,75 @@
+/* Visual polish for the Purchasing page. Styling only: nothing here changes data or behaviour.
+   To go back to the plain look, delete the "polish.css" line in purchasing_staff_performance.js. */
+body[data-route="purchasing-staff-performance"] {
+	--pu-radius: 14px;
+	--pu-shadow: 0 1px 2px rgba(15, 23, 42, .05), 0 4px 14px rgba(15, 23, 42, .06);
+	--pu-shadow-hover: 0 2px 4px rgba(15, 23, 42, .06), 0 10px 24px rgba(15, 23, 42, .12);
+}
+body[data-route="purchasing-staff-performance"] .kpi-page { background: transparent; }
+
+/* Tabs: a row of pills, the open one filled */
+body[data-route="purchasing-staff-performance"] .kpi-tabs { display: flex; flex-wrap: wrap; gap: 6px; padding: 6px; border: 0; border-radius: 999px; background: var(--subtle-fg); width: fit-content; max-width: 100%; }
+body[data-route="purchasing-staff-performance"] .kpi-tab { padding: 8px 18px; border: 0; border-radius: 999px; font-weight: 600; color: var(--text-muted); transition: background .15s ease, color .15s ease, box-shadow .15s ease; }
+body[data-route="purchasing-staff-performance"] .kpi-tab:hover { color: var(--text-color); text-decoration: none; }
+body[data-route="purchasing-staff-performance"] .kpi-tab.active { background: var(--card-bg, #fff); color: var(--text-color); box-shadow: 0 1px 3px rgba(15, 23, 42, .15), inset 0 0 0 1px var(--border-color); border: 0; }
+
+body[data-route="purchasing-staff-performance"] .kpi-tab::after, body[data-route="purchasing-staff-performance"] .kpi-tab::before { display: none; }
+body[data-route="purchasing-staff-performance"] .kpi-tab, body[data-route="purchasing-staff-performance"] .kpi-tab.active { border-bottom: 0; }
+
+/* Filter bar and boxes: rounded, lifted off the page */
+body[data-route="purchasing-staff-performance"] .kpi-filters,
+body[data-route="purchasing-staff-performance"] .kpi-box { border-radius: var(--pu-radius); box-shadow: var(--pu-shadow); border-color: transparent; overflow: hidden; }
+/* The filter bar must not clip: the Buyer and Project lists drop out of it, and must sit above the cards below */
+body[data-route="purchasing-staff-performance"] .kpi-filters { overflow: visible; position: relative; z-index: 20; }
+body[data-route="purchasing-staff-performance"] .kpi-box-title { display: flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 700; letter-spacing: -.005em; }
+body[data-route="purchasing-staff-performance"] .kpi-box-title::before { content: ""; width: 4px; height: 18px; border-radius: 4px; background: linear-gradient(180deg, #3b82f6, #7c3aed); flex-shrink: 0; }
+body[data-route="purchasing-staff-performance"] .kpi-box-title > span:first-child { flex: 0 1 auto; }
+
+/* Cards: clean white, a soft colour wash and a coloured icon, a bigger number */
+body[data-route="purchasing-staff-performance"] .kpi-stat { border-radius: var(--pu-radius); box-shadow: var(--pu-shadow); border: 1px solid var(--border-color); border-top-width: 1px; background: var(--card-bg, #fff); position: relative; overflow: hidden; transition: transform .15s ease, box-shadow .15s ease; }
+body[data-route="purchasing-staff-performance"] .kpi-stat::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 5px; background: var(--pu-accent, #2563eb); }
+body[data-route="purchasing-staff-performance"] .kpi-stat::after { content: ""; position: absolute; top: -40px; right: -40px; width: 140px; height: 140px; border-radius: 50%; background: var(--pu-accent, #2563eb); opacity: .07; pointer-events: none; }
+body[data-route="purchasing-staff-performance"] .kpi-stat[data-drill]:hover { transform: translateY(-3px); box-shadow: var(--pu-shadow-hover); }
+body[data-route="purchasing-staff-performance"] .kpi-stat-title { font-size: 12px; font-weight: 700; letter-spacing: .06em; color: var(--text-muted); }
+body[data-route="purchasing-staff-performance"] .kpi-stat-value { font-size: 28px; line-height: 1.1; font-weight: 800; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+body[data-route="purchasing-staff-performance"] .kpi-stat .it-card-icon { width: 30px; height: 30px; top: 10px; right: 10px; border-radius: 10px; }
+body[data-route="purchasing-staff-performance"] .kpi-teal { --pu-accent: #0d9488; } body[data-route="purchasing-staff-performance"] .kpi-amber { --pu-accent: #d97706; }
+body[data-route="purchasing-staff-performance"] .kpi-blue { --pu-accent: #2563eb; } body[data-route="purchasing-staff-performance"] .kpi-purple { --pu-accent: #7c3aed; }
+body[data-route="purchasing-staff-performance"] .kpi-green { --pu-accent: #16a34a; } body[data-route="purchasing-staff-performance"] .kpi-navy { --pu-accent: #475569; }
+body[data-route="purchasing-staff-performance"] .kpi-red { --pu-accent: #dc2626; }
+body[data-route="purchasing-staff-performance"] .kpi-pink { --pu-accent: #db2777; } body[data-route="purchasing-staff-performance"] .kpi-indigo { --pu-accent: #4f46e5; }
+
+/* Bars: thicker and fully rounded */
+body[data-route="purchasing-staff-performance"] .kpi-bar-track { height: 12px; border-radius: 999px; }
+body[data-route="purchasing-staff-performance"] .kpi-bar-fill { border-radius: 999px; }
+body[data-route="purchasing-staff-performance"] .kpi-bar-row { padding-block: 6px; border-radius: 10px; transition: background .12s ease; }
+body[data-route="purchasing-staff-performance"] .kpi-bar-row[data-drill]:hover { background: var(--subtle-fg); }
+
+/* Tables: quieter header, row hover */
+body[data-route="purchasing-staff-performance"] .kpi-box table thead th { font-size: 12px; letter-spacing: .05em; text-transform: uppercase; color: var(--text-muted); background: var(--subtle-fg); }
+body[data-route="purchasing-staff-performance"] .kpi-box table tbody tr { transition: background .1s ease; }
+body[data-route="purchasing-staff-performance"] .kpi-box table tbody tr:hover { background: var(--subtle-fg); }
+
+/* Buttons that switch the records and the status */
+body[data-route="purchasing-staff-performance"] .it-detail-btn, body[data-route="purchasing-staff-performance"] .pu-status { border-radius: 999px; }
+
+@media (prefers-reduced-motion: reduce) { body[data-route="purchasing-staff-performance"] * { transition: none !important; } }
+
+/* Money amounts are longer than counts: keep them on one line */
+body[data-route="purchasing-staff-performance"] .kpi-stat-value { white-space: nowrap; }
+body[data-route="purchasing-staff-performance"] .pu-spend-cards .kpi-stat-value { font-size: 24px; }
+
+/* Compact cards: less padding, a smaller circle */
+body[data-route="purchasing-staff-performance"] .kpi-stat { padding: 10px 52px 10px 16px; gap: 0; }
+body[data-route="purchasing-staff-performance"] .kpi-stat::after { top: -50px; right: -50px; width: 110px; height: 110px; }
+body[data-route="purchasing-staff-performance"] .kpi-stat-title { font-size: 11.5px; }
+body[data-route="purchasing-staff-performance"] .pu-card-foot { margin-top: 2px; }
+
+/* Phone width: tabs scroll sideways in one row, and the page head grows to fit the title */
+@media (max-width: 600px) {
+	body[data-route="purchasing-staff-performance"] .kpi-tabs { flex-wrap: nowrap; overflow-x: auto; width: 100%; border-radius: 14px; scrollbar-width: none; }
+	body[data-route="purchasing-staff-performance"] .kpi-tabs::-webkit-scrollbar { display: none; }
+	body[data-route="purchasing-staff-performance"] .kpi-tab { flex: 0 0 auto; white-space: nowrap; padding: 8px 14px; }
+	body[data-route="purchasing-staff-performance"] .page-head { height: auto; }
+	body[data-route="purchasing-staff-performance"] .page-head .page-head-content { height: auto; min-height: 60px; padding: 8px 0; }
+}

@@ -1,0 +1,60 @@
+{
+ "actions": [],
+ "creation": "2026-12-09 15:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "index_web_pages_for_search": 1,
+ "links": [],
+ "modified": "2026-12-09 15:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Purchasing KPI",
+ "name": "Purchasing Staff Evaluation Settings",
+ "owner": "Administrator",
+ "row_format": "Dynamic",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "document_type": "Other",
+ "field_order": [
+  "sec_questions",
+  "questions"
+ ],
+ "issingle": 1,
+ "track_changes": 1,
+ "fields": [
+  {
+   "fieldname": "sec_questions",
+   "fieldtype": "Section Break",
+   "label": "Evaluation Questions"
+  },
+  {
+   "description": "Every active question is rated from 1 to 5 in each evaluation.",
+   "fieldname": "questions",
+   "fieldtype": "Table",
+   "label": "Questions",
+   "options": "Purchasing Staff Evaluation Question"
+  }
+ ],
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "print": 1,
+   "read": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 0,
+   "delete": 0,
+   "email": 1,
+   "print": 1,
+   "read": 1,
+   "role": "Procurement Manager",
+   "share": 0,
+   "write": 0
+  }
+ ]
+}

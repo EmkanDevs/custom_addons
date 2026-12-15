@@ -1,0 +1,61 @@
+{
+ "charts": [],
+ "content": "[{\"id\":\"pu_h0\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h4\\\">Dashboard</span>\",\"col\":12}},{\"id\":\"pu_s00\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Dashboard\",\"col\":4}},{\"id\":\"pu_sp0\",\"type\":\"spacer\",\"data\":{\"col\":12}},{\"id\":\"pu_h2\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h4\\\">Evaluation</span>\",\"col\":12}},{\"id\":\"pu_s20\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Purchasing Staff Evaluation\",\"col\":4}},{\"id\":\"pu_s21\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Evaluation Settings\",\"col\":4}},{\"id\":\"pu_sp1\",\"type\":\"spacer\",\"data\":{\"col\":12}},{\"id\":\"pu_h1\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h4\\\">Reports</span>\",\"col\":12}},{\"id\":\"pu_s10\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Performance Report\",\"col\":4}},{\"id\":\"pu_s11\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Activity Detail\",\"col\":4}}]",
+ "creation": "2026-12-11 12:00:00.000000",
+ "custom_blocks": [],
+ "docstatus": 0,
+ "doctype": "Workspace",
+ "for_user": "",
+ "hide_custom": 0,
+ "icon": "shopping-cart",
+ "indicator_color": "blue",
+ "is_hidden": 0,
+ "label": "Purchasing KPI",
+ "links": [],
+ "modified": "2026-12-11 15:30:00.000000",
+ "modified_by": "Administrator",
+ "module": "Purchasing KPI",
+ "name": "Purchasing KPI",
+ "number_cards": [],
+ "owner": "Administrator",
+ "parent_page": "",
+ "public": 1,
+ "quick_lists": [],
+ "roles": [],
+ "sequence_id": 57.0,
+ "shortcuts": [
+  {
+   "doc_view": "",
+   "label": "Dashboard",
+   "link_to": "purchasing-staff-performance",
+   "type": "Page"
+  },
+  {
+   "doc_view": "",
+   "label": "Performance Report",
+   "link_to": "Purchasing Staff Performance Report",
+   "report_ref_doctype": "Supplier",
+   "type": "Report"
+  },
+  {
+   "doc_view": "",
+   "label": "Activity Detail",
+   "link_to": "Purchasing Activity Detail",
+   "report_ref_doctype": "Supplier",
+   "type": "Report"
+  },
+  {
+   "doc_view": "List",
+   "label": "Purchasing Staff Evaluation",
+   "link_to": "Purchasing Staff Evaluation",
+   "type": "DocType"
+  },
+  {
+   "doc_view": "",
+   "label": "Evaluation Settings",
+   "link_to": "Purchasing Staff Evaluation Settings",
+   "type": "DocType"
+  }
+ ],
+ "title": "Purchasing KPI"
+}

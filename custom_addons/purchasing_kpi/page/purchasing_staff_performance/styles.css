@@ -1,0 +1,214 @@
+/* Purchasing Staff Performance page. The warehouse and IT styles are the base (see the main file), this only adds to them. */
+
+/* The red bar colour is not in the IT sheet: expense claims use it. */
+.kpi-bar-fill.it-fill-red { --it-accent: #dc2626; }
+
+/* Under each number of the Performance Report, the amount in small grey text. */
+.pu-sub { font-size: 11.5px; line-height: 1.2; white-space: nowrap; }
+
+/* A filter link in the Records title row. */
+.pu-clear { cursor: pointer; }
+
+/* Document cards: as many to a row as fit. */
+.kpi-cards.pu-summary { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
+
+/* Colours the other pages do not have. */
+.kpi-pink { border-top-color: #db2777; --card-accent: #db2777; }
+.kpi-indigo { border-top-color: #4f46e5; --card-accent: #4f46e5; }
+.kpi-navy { border-top-color: #475569; }
+.kpi-bar-fill.it-fill-pink { --it-accent: #db2777; }
+.kpi-bar-fill.it-fill-indigo { --it-accent: #4f46e5; }
+.kpi-bar-fill.it-fill-navy { --it-accent: #475569; }
+.kpi-pill-slate { background: #e2e8f0; color: #334155; }
+.pu-note { font-size: 12px; margin: 0 0 8px; }
+.pu-note:empty { display: none; }
+.pu-by-switch { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+
+/* On a narrow screen the chart title holds three dropdowns. Let them wrap, and let the grid column shrink below its content. */
+.it-chart-box .kpi-box-title { flex-wrap: wrap; row-gap: 6px; }
+@media (max-width: 1100px) {
+	body[data-route="purchasing-staff-performance"] .kpi-grid-2 { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Dark mode: the evaluation detail name and card values inherit black from the warehouse sheet. */
+[data-theme="dark"] body[data-route="purchasing-staff-performance"] .kpi-eval-title,
+[data-theme="dark"] body[data-route="purchasing-staff-performance"] .kpi-eval-card b,
+[data-theme="dark"] body[data-route="purchasing-staff-performance"] .kpi-eval-head b,
+[data-theme="dark"] body[data-route="purchasing-staff-performance"] .kpi-eval-remarks b {
+	color: var(--text-color) !important;
+}
+
+/* Four tabs do not fit on a phone. Let the tab row scroll sideways instead of widening the whole page. */
+body[data-route="purchasing-staff-performance"] .kpi-tabs {
+	overflow-x: auto;
+	overflow-y: hidden;
+	scrollbar-width: none;
+	max-width: 100%;
+}
+body[data-route="purchasing-staff-performance"] .kpi-tabs::-webkit-scrollbar { display: none; }
+body[data-route="purchasing-staff-performance"] .kpi-tab { flex: 0 0 auto; white-space: nowrap; }
+
+/* Change against the previous period, and the days-to-submit note, at the foot of a card. */
+.pu-card-foot { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 6px; font-size: 12px; }
+.pu-change { font-weight: 600; white-space: nowrap; }
+.pu-up { color: #15803d; }
+.pu-down { color: #b91c1c; }
+.pu-flat, .pu-new { color: var(--text-muted); }
+.pu-days { color: var(--text-muted); white-space: nowrap; }
+.pu-compare-note { font-size: 12px; margin: -4px 0 12px; }
+[data-theme="dark"] body[data-route="purchasing-staff-performance"] .pu-up { color: #4ade80; }
+[data-theme="dark"] body[data-route="purchasing-staff-performance"] .pu-down { color: #f87171; }
+
+/* Score history lines. */
+.pu-spark polyline { stroke: #2563eb; stroke-width: 2; }
+.pu-spark circle { fill: #2563eb; }
+
+/* A "?" that explains a number. */
+.pu-hint { display: inline-block; width: 15px; height: 15px; line-height: 15px; text-align: center; border-radius: 50%;
+	font-size: 10px; font-weight: 700; color: var(--text-muted); background: var(--control-bg, #f3f4f6); cursor: help; }
+.pu-hint:hover, .pu-hint:focus { color: var(--text-color); }
+
+/* The numbers above the ratings in the evaluation dialog. */
+.pu-facts { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 4px; }
+.pu-fact { flex: 1 1 90px; padding: 8px 10px; border: 1px solid var(--border-color); border-radius: 8px; }
+.pu-fact b { display: block; font-size: 18px; color: var(--text-color); }
+.pu-fact span { font-size: 11.5px; color: var(--text-muted); }
+.pu-facts-note { font-size: 12px; margin-bottom: 8px; }
+
+/* Phone: the evaluation title and its status pill wrap instead of running past the edge, and Frappe's row
+   wrapper may not widen the page. clip, not hidden, so the sticky bar keeps working. */
+body[data-route="purchasing-staff-performance"] .kpi-eval-head { flex-wrap: wrap; gap: 8px; }
+body[data-route="purchasing-staff-performance"] .kpi-eval-head > div { min-width: 0; overflow-wrap: anywhere; }
+body[data-route="purchasing-staff-performance"] .page-container { overflow-x: clip; }
+
+/* The By tables and By Project scroll inside their box when the list is long.
+   The header row stays on top (see the sticky header rule borrowed from the IT sheet). */
+.kpi-scroll.pu-by,
+.kpi-scroll.pu-projects { max-height: 340px; overflow-y: auto; }
+
+/* My To-Do panel: one card per kind of work, each with its own colour, oldest items first. */
+.pu-todo-title { display: inline-flex; align-items: center; gap: 8px; }
+.pu-todo-total { font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 999px; background: #fef3c7; color: #92400e; }
+.pu-todo-total-ok { background: #dcfce7; color: #166534; }
+.pu-todo-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; padding: 6px 14px 14px; }
+@media (max-width: 900px) { .pu-todo-grid { grid-template-columns: 1fr; } }
+.pu-todo-group { --acc: #d97706; --acc-bg: #fffbeb; display: flex; flex-direction: column; min-width: 0; padding: 12px 12px 10px;
+	border: 1px solid var(--border-color); border-top: 3px solid var(--acc); border-radius: 10px; background: linear-gradient(180deg, var(--acc-bg), transparent 70px), var(--card-bg, #fff); }
+.pu-todo-red { --acc: #dc2626; --acc-bg: #fef2f2; }
+.pu-todo-purple { --acc: #7c3aed; --acc-bg: #f5f3ff; }
+.pu-todo-head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.pu-todo-icon { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; width: 32px; height: 32px; border-radius: 50%;
+	background: color-mix(in srgb, var(--acc) 16%, transparent); color: var(--acc); }
+.pu-todo-name { display: flex; flex-direction: column; min-width: 0; flex: 1 1 auto; line-height: 1.25; }
+.pu-todo-hint { font-size: 11.5px; color: var(--text-muted); }
+.pu-todo-count { font-size: 24px; font-weight: 700; line-height: 1; color: var(--acc); }
+.pu-todo-list { display: flex; flex-direction: column; gap: 4px; }
+.pu-todo-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 8px; border-radius: 8px;
+	border: 1px solid transparent; background: var(--subtle-fg, rgba(0, 0, 0, 0.03)); font-size: 12.5px; cursor: pointer; text-decoration: none; color: var(--text-color); }
+.pu-todo-row:hover { border-color: var(--acc); background: color-mix(in srgb, var(--acc) 8%, transparent); text-decoration: none; }
+.pu-todo-main { display: flex; flex-direction: column; flex: 1 1 0; min-width: 0; }
+.pu-todo-main .text-muted { white-space: normal; }
+.pu-todo-main b { overflow-wrap: anywhere; color: var(--text-color); }
+.pu-todo-main .text-muted { font-size: 11.5px; overflow-wrap: anywhere; }
+.pu-todo-age { flex: 0 0 auto; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+.pu-age-ok { background: #dcfce7; color: #166534; }
+.pu-age-warn { background: #fef3c7; color: #92400e; }
+.pu-age-late { background: #fee2e2; color: #991b1b; }
+.pu-todo-more { display: inline-block; margin-top: 8px; font-size: 12.5px; font-weight: 600; cursor: pointer; color: var(--acc); }
+.pu-todo-none { display: flex; align-items: center; gap: 6px; padding: 8px; font-size: 12.5px; color: var(--text-muted); }
+.pu-todo-clear { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 18px 14px 22px; text-align: center; font-size: 13px; }
+.pu-todo-clear svg { padding: 10px; box-sizing: content-box; border-radius: 50%; background: #dcfce7; color: #16a34a; margin-bottom: 4px; }
+[data-theme="dark"] body[data-route="purchasing-staff-performance"] .pu-todo-group { --acc-bg: color-mix(in srgb, var(--acc) 14%, transparent); }
+[data-theme="dark"] body[data-route="purchasing-staff-performance"] .pu-todo-total { background: #3a2f0b; color: #fcd34d; }
+[data-theme="dark"] body[data-route="purchasing-staff-performance"] .pu-todo-total-ok,
+[data-theme="dark"] body[data-route="purchasing-staff-performance"] .pu-todo-clear svg { background: #12351f; color: #4ade80; }
+[data-theme="dark"] body[data-route="purchasing-staff-performance"] .pu-age-ok { background: #12351f; color: #4ade80; }
+[data-theme="dark"] body[data-route="purchasing-staff-performance"] .pu-age-warn { background: #3a2f0b; color: #fcd34d; }
+[data-theme="dark"] body[data-route="purchasing-staff-performance"] .pu-age-late { background: #3f1515; color: #fca5a5; }
+.pu-nudge { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; margin: 0 0 10px; padding: 9px 12px;
+	border: 1px solid #fcd34d; border-radius: 8px; background: #fffbeb; color: #92400e; font-size: 13px; }
+.pu-nudge a { cursor: pointer; font-weight: 600; }
+.pu-nudge-x { font-size: 18px; line-height: 1; text-decoration: none; }
+[data-theme="dark"] body[data-route="purchasing-staff-performance"] .pu-nudge { background: #3a2f0b; border-color: #8a6d12; color: #fcd34d; }
+
+/* Score History for one person. */
+.pu-hist-sum { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; padding: 4px 14px 8px; }
+.pu-hist-chart { padding: 0 8px; }
+.pu-hist-note { padding: 4px 14px 10px; font-size: 13px; }
+.pu-hist-questions { max-height: 320px; overflow-y: auto; }
+
+/* The "View as" menu opens from the page title and drops over the sticky tab bar. The title must sit above the bar,
+   or the bar hides the menu. The bar is under the title, so nothing else overlaps. */
+body[data-route="purchasing-staff-performance"] .page-head { z-index: 30; }
+
+/* Team average under a card, and the row under one person in the Performance Report. */
+.pu-team { margin-top: 4px; font-size: 12px; color: var(--text-muted); }
+.pu-team b { color: var(--text-color); }
+.pu-team-row td { color: var(--text-muted); font-style: italic; border-top: 2px solid var(--border-color); }
+
+/* Spend tab: three ranked lists side by side, one under another on a narrow screen.
+   The IT sheet sets the bar rows to a fixed grid under the page route, so these rules use the same prefix to win. */
+.pu-spend-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 12px; }
+@media (max-width: 600px) { .pu-spend-grid { grid-template-columns: 1fr; } }
+.pu-spend-grid .kpi-box { margin-bottom: 0; }
+body[data-route="purchasing-staff-performance"] .kpi-bar-row.pu-spend-row { grid-template-columns: minmax(80px, 30%) minmax(40px, 1fr) 13em; gap: 12px; }
+body[data-route="purchasing-staff-performance"] .pu-spend-row .kpi-bar-label { text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+body[data-route="purchasing-staff-performance"] .pu-spend-row .kpi-bar-count { white-space: nowrap; text-align: right; direction: ltr; unicode-bidi: isolate; justify-self: end; }
+.pu-spend-row .kpi-bar-count .pu-spend-share { display: inline-block; min-width: 3.2em; text-align: right; }
+
+/* ---- Pipeline: connected steps and a "where they are now" strip ---- */
+.pu-flow { display: flex; align-items: stretch; gap: 0; padding: 4px 0 2px; flex-wrap: wrap; }
+.pu-flow-step { flex: 1 1 170px; min-width: 150px; display: flex; flex-direction: column; gap: 6px; padding: 14px 16px 12px; border-radius: 12px;
+	background: var(--card-bg, #fff); border: 1px solid var(--border-color); border-top: 3px solid var(--pu-c); cursor: pointer; transition: box-shadow .12s ease, transform .12s ease; }
+.pu-flow-step:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(15, 23, 42, .1); }
+.pu-flow-step.it-active { box-shadow: 0 0 0 2px var(--pu-c); }
+.pu-flow-label { font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--text-muted); }
+.pu-flow-value { font-size: 32px; line-height: 1.05; font-weight: 700; color: var(--text-color); }
+.pu-flow-bar { display: block; height: 6px; border-radius: 99px; background: var(--subtle-fg); overflow: hidden; }
+.pu-flow-bar > span { display: block; height: 100%; border-radius: 99px; background: var(--pu-c); }
+.pu-flow-note { font-size: 13px; color: var(--text-muted); }
+.pu-flow-arrow { flex: 0 0 36px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; color: var(--text-muted); }
+.pu-flow-arrow b { font-size: 12px; color: var(--text-color); }
+@media (max-width: 800px) { .pu-flow-arrow { display: none; } .pu-flow-step { margin: 0 0 8px; flex-basis: 100%; } }
+.pu-flow-amber { --pu-c: #d97706; } .pu-flow-blue { --pu-c: #2563eb; } .pu-flow-purple { --pu-c: #7c3aed; } .pu-flow-green { --pu-c: #16a34a; }
+.pu-now { padding: 14px 4px 4px; }
+.pu-now-title { font-size: 13px; font-weight: 600; margin-bottom: 8px; color: var(--text-color); }
+.pu-now-bar { display: flex; height: 14px; gap: 3px; border-radius: 99px; overflow: hidden; }
+.pu-now-seg { background: var(--pu-c); min-width: 6px; }
+.pu-now-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; padding-top: 8px; font-size: 13px; color: var(--text-muted); }
+.pu-now-key i { display: inline-block; width: 9px; height: 9px; border-radius: 3px; background: var(--pu-c); margin-right: 6px; }
+.pu-now-key b { margin-left: 6px; color: var(--text-color); }
+
+/* ---- Spend: month columns and the concentration ring ---- */
+.pu-spend-top { display: grid; grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr); gap: 12px; margin-bottom: 12px; }
+@media (max-width: 800px) { .pu-spend-top { grid-template-columns: 1fr; } }
+.pu-spend-top .kpi-box { margin-bottom: 0; }
+.pu-cols { display: flex; align-items: flex-end; justify-content: center; gap: 22px; padding: 10px 14px 6px; min-height: 230px; }
+.pu-col { flex: 0 1 96px; min-width: 56px; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.pu-col-value { font-size: 13px; font-weight: 600; color: var(--text-color); white-space: nowrap; }
+.pu-col-bar { display: flex; align-items: flex-end; width: 100%; height: 130px; background: var(--subtle-fg); border-radius: 8px; overflow: hidden; }
+.pu-col-bar > span { display: block; width: 100%; border-radius: 8px 8px 0 0; background: linear-gradient(180deg, #3b82f6, #2563eb); }
+.pu-col-label { font-size: 13px; font-weight: 600; color: var(--text-color); }
+.pu-col-sub { font-size: 12px; color: var(--text-muted); }
+.pu-spend-donut { --pu-d1: #2563eb; --pu-d2: #93c5fd; --pu-d3: var(--subtle-fg); }
+.pu-donut-wrap { display: flex; align-items: center; justify-content: center; gap: 22px; padding: 12px 14px; flex-wrap: wrap; min-height: 230px; }
+.pu-donut { width: 150px; height: 150px; border-radius: 50%; display: grid; place-items: center; flex-shrink: 0; }
+.pu-donut-hole { width: 104px; height: 104px; border-radius: 50%; background: var(--card-bg, #fff); display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.pu-donut-hole b { font-size: 24px; line-height: 1.1; color: var(--text-color); }
+.pu-donut-hole span { font-size: 12px; color: var(--text-muted); }
+.pu-donut-legend { display: flex; flex-direction: column; gap: 8px; font-size: 13px; color: var(--text-muted); }
+.pu-donut-key { display: flex; align-items: center; gap: 8px; }
+.pu-donut-key i { width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; }
+.pu-donut-key b { margin-left: auto; padding-left: 14px; color: var(--text-color); }
+.pu-d1 { background: #2563eb; } .pu-d2 { background: #93c5fd; } .pu-d3 { background: var(--subtle-fg); border: 1px solid var(--border-color); }
+
+/* ---- Dashboard: room for the long document names so they stay on one line ---- */
+body[data-route="purchasing-staff-performance"] .kpi-bar-row { grid-template-columns: 250px 1fr 52px; }
+
+/* ---- Loading placeholders: grey cards that shimmer until the first data arrives ---- */
+.pu-skel { display: flex; flex-direction: column; gap: 10px; padding: 16px; min-height: 118px; border-radius: 12px; border: 1px solid var(--border-color); background: var(--card-bg, transparent); }
+.pu-skel i { display: block; height: 12px; border-radius: 6px; width: 60%; background: linear-gradient(90deg, var(--subtle-fg) 25%, var(--border-color) 50%, var(--subtle-fg) 75%); background-size: 200% 100%; animation: pu-shimmer 1.2s linear infinite; }
+.pu-skel i:nth-child(2) { height: 26px; width: 35%; }
+.pu-skel i:nth-child(3) { width: 75%; }
+@keyframes pu-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) { .pu-skel i { animation: none; } }
