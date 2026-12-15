@@ -15,8 +15,9 @@ MANAGER_ROLE = "Accounts Manager"
 STAFF_VIEW = "Accounts User"
 MAX_RANGE_DAYS = 366
 
-# The team is every user holding the staff or manager role.
-TEAM_ROLES = (STAFF_ROLE, MANAGER_ROLE)
+# The team is every user holding one of these roles. Sales roles are in it so the people who
+# raise Sales Invoices are counted. Only the accounts roles above can open the page.
+TEAM_ROLES = (STAFF_ROLE, MANAGER_ROLE, "Sales User", "Sales Manager")
 _TEAM_SQL = """
 	SELECT hr.parent FROM `tabHas Role` hr
 	WHERE hr.role IN %(roles)s AND hr.parenttype = 'User' AND hr.parent NOT IN ('Administrator', 'Guest')
@@ -63,7 +64,7 @@ def full_names(users):
 
 
 def team():
-	"""Enabled users who hold the Accounts User or Accounts Manager role."""
+	"""Enabled users who hold one of TEAM_ROLES (accounts or sales roles)."""
 	return frappe.db.sql_list(
 		f"SELECT u.name FROM `tabUser` u WHERE u.enabled = 1 AND u.name IN ({_TEAM_SQL})",
 		{"roles": TEAM_ROLES},

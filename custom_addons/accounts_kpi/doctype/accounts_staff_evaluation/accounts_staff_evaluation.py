@@ -43,7 +43,7 @@ class AccountsStaffEvaluation(Document):
 
 	def validate_accountant(self):
 		if self.accountant not in team():
-			frappe.throw(_("{0} does not have the Accounts User or Accounts Manager role.").format(frappe.bold(self.accountant)))
+			frappe.throw(_("{0} does not have an Accounts or Sales role (Accounts User, Accounts Manager, Sales User, Sales Manager).").format(frappe.bold(self.accountant)))
 
 	def validate_no_overlap(self):
 		"""One live evaluation per person for any stretch of days."""

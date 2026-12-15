@@ -1,4 +1,4 @@
-"""Tests for the Accountant filter: the team is every enabled user with Accounts User or Accounts Manager."""
+"""Tests for the Accountant filter: the team is every enabled user with an accounts or sales role."""
 import frappe
 from frappe.tests.utils import FrappeTestCase
 
@@ -38,7 +38,9 @@ class TestAccountantFilter(FrappeTestCase):
 		cls.staff = make_user("staff", ["Accounts User"])
 		cls.manager = make_user("manager", ["Accounts Manager"])
 		cls.both = make_user("both", ["Accounts User", "Accounts Manager"])
-		cls.other = make_user("other", ["Sales User"])
+		cls.sales = make_user("sales", ["Sales User"])
+		cls.sales_manager = make_user("salesmgr", ["Sales Manager"])
+		cls.other = make_user("other", ["Purchase User"])
 		cls.disabled = make_user("disabled", ["Accounts User"], enabled=0)
 
 	def tearDown(self):
@@ -49,6 +51,11 @@ class TestAccountantFilter(FrappeTestCase):
 		self.assertIn(self.staff, team)
 		self.assertIn(self.manager, team)
 		self.assertIn(self.both, team)
+
+	def test_team_has_sales_roles(self):
+		team = scope.team()
+		self.assertIn(self.sales, team)
+		self.assertIn(self.sales_manager, team)
 
 	def test_team_excludes_others(self):
 		team = scope.team()
@@ -66,7 +73,7 @@ class TestAccountantFilter(FrappeTestCase):
 			frappe.db.sql_list(
 				"""SELECT DISTINCT hr.parent FROM `tabHas Role` hr JOIN `tabUser` u ON u.name = hr.parent
 				WHERE u.enabled = 1 AND hr.parenttype = 'User'
-					AND hr.role IN ('Accounts User', 'Accounts Manager')
+					AND hr.role IN ('Accounts User', 'Accounts Manager', 'Sales User', 'Sales Manager')
 					AND hr.parent NOT IN ('Administrator', 'Guest')"""
 			)
 		)
