@@ -1,53 +1,42 @@
-# Copyright (c) 2026, Incharge and contributors
-# For license information, please see license.txt
-
 import frappe
 from frappe import _
-from custom_addons.custom_addons.override.journal_entry import is_employee_target_account
+from custom_addons.custom_addons.override.journal_entry import (
+	get_required_party_type,
+	is_party_allowed_on_account,
+	throw_party_not_allowed,
+)
 
 
 def before_validate(doc, method=None):
-	"""Set party_not_required = 1 before validations run so standard ERPNext
-	does not require Party on non-employee accounts (e.g. Accounts Receivable / Payable).
-	"""
-	doc.party_not_required = 1
+	for row in doc.get("accounts") or []:
+		required_type = get_required_party_type(row.account)
+		if required_type and not row.party_type:
+			row.party_type = required_type
 
 
 def validate(doc, method=None):
-	"""Server validation hook for Journal Entry.
-	- Ensures party_not_required = 1 so ERPNext standard does NOT force Party
-	  on non-employee accounts.
-	- For every row containing one of the 4 designated employee accounts:
-	  * Verifies party_type is set to 'Employee'.
-	  * Throws an error if party is not filled.
-	  * Syncs party and employee dimension if present.
-	"""
-	doc.party_not_required = 1
-
-	for row in doc.get("accounts", []):
-		if is_employee_target_account(row.account):
-			if not row.party_type:
-				row.party_type = "Employee"
-			elif row.party_type != "Employee":
-				frappe.throw(
-					_("Row {0}: Party Type must be 'Employee' for account {1}").format(
-						row.idx, frappe.bold(row.account)
-					),
-					title=_("Invalid Party Type"),
+	validate_party_on_account_type(doc)
+	for d in doc.get("accounts") or []:
+		required_type = get_required_party_type(d.account)
+		if not required_type:
+			continue
+		if d.party_type != required_type:
+			frappe.throw(
+				_("Row {0}: Party Type must be '{1}' for account {2}").format(
+					d.idx, required_type, d.account
 				)
+			)
+		if not d.party:
+			frappe.throw(
+				_("Row {0}: Party Type and Party are mandatory for account {1}").format(d.idx, d.account)
+			)
 
-			# If accounting dimension employee field exists and is set, sync to party if party not set
-			if not row.party and hasattr(row, "employee") and row.get("employee"):
-				row.party = row.get("employee")
 
-			if not row.party:
-				frappe.throw(
-					_("Row {0}: Party is mandatory for Employee account {1}").format(
-						row.idx, frappe.bold(row.account)
-					),
-					title=_("Mandatory Field Missing"),
-				)
-
-			# If accounting dimension employee field is empty, sync from party
-			if hasattr(row, "employee") and not row.get("employee"):
-				row.employee = row.party
+def validate_party_on_account_type(doc):
+	"""Block Party Type / Party on rows whose account is not Receivable, Payable or Equity,
+	including accounts with a blank Account Type (not checked by core ERPNext v15)."""
+	for d in doc.get("accounts") or []:
+		if not (d.party_type or d.party):
+			continue
+		if not is_party_allowed_on_account(d.account, d.party_type, d.reference_type):
+			throw_party_not_allowed(d.account, d.idx)

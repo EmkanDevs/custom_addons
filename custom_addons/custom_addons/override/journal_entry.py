@@ -1,185 +1,134 @@
-# Copyright (c) 2026, Incharge and contributors
-# For license information, please see license.txt
-
 import frappe
 from frappe import _
 from erpnext.accounts.doctype.journal_entry.journal_entry import (
-	get_account_details_and_party_type as standard_get_account_details_and_party_type,
+	get_account_details_and_party_type as orig_get_account_details_and_party_type,
 )
+import erpnext.accounts.party as party_module
+import erpnext.accounts.doctype.gl_entry.gl_entry as gl_entry_module
 
-EMPLOYEE_ACCOUNT_NUMBERS = {"1158101", "1159000", "1159104", "1159102"}
-EMPLOYEE_ACCOUNT_NAMES = {
-	"petty cash (business advance)",
-	"employee loans",
-	"employee other deduction",
-	"employee other deductions",
-	"employee loans (e.o.s)",
-	"employee loan (e.o.s)",
-	"mega employee loan",
-}
+PARTY_REQUIRED_FLAG = "custom_party_required_employee"  # Account: "Require Party in Journal Entry"
+PARTY_TYPE_FIELD = "custom_required_party_type"  # Account: "Required Party Type"
+
+# Account types that may carry a Party (same list ERPNext uses in validate_account_party_type)
+PARTY_ACCOUNT_TYPES = ("Receivable", "Payable", "Equity")
+# ERPNext's Invoice Discounting posts Customer rows that must keep their party
+INVOICE_DISCOUNTING = "Invoice Discounting"
+
+
+def get_required_party_type(account):
+	"""Party Type Journal Entry rows must use for this account, or None when Party is
+	optional. Driven entirely by the Account master (no hard-coded lists)."""
+	if not account or not isinstance(account, str) or not getattr(frappe, "db", None):
+		return None
+	try:
+		flag, party_type = frappe.get_cached_value(
+			"Account", account.strip(), [PARTY_REQUIRED_FLAG, PARTY_TYPE_FIELD]
+		) or (0, None)
+	except Exception:
+		return None
+	return (party_type or "Employee") if flag else None
 
 
 def is_employee_target_account(account):
-	"""Check if an account matches any of the designated 4 employee accounts
-	by account number or account name (regardless of company suffix).
-	Designated accounts:
-	  1158101 - Petty Cash (Business Advance)
-	  1159000 - Employee Loans
-	  1159104 - Employee Other Deduction (or MEGA Employee Loan)
-	  1159102 - Employee Loans (E.O.S)
+	"""Kept for backward compatibility: True if Party is required for this account."""
+	return bool(get_required_party_type(account))
+
+
+def is_party_allowed_on_account(account, party_type=None, reference_type=None):
+	"""True if a row on this account may carry a Party.
+
+	Standard ERPNext v15 skips the check when the Account Type is blank (upstream issue
+	frappe/erpnext#55863, fix PR #59640 not merged), so a party could sit on e.g. a
+	SAMIF / bank / expense account and show in the General Ledger but not in Accounts
+	Receivable. We also block blank Account Types, except:
+	  - accounts flagged "Require Party in Journal Entry" (with their Required Party Type),
+	  - rows linked to Invoice Discounting.
 	"""
 	if not account:
-		return False
+		return True
+	if reference_type == INVOICE_DISCOUNTING:
+		return True
+	required_type = get_required_party_type(account)
+	if required_type and (not party_type or party_type == required_type):
+		return True
+	account_type = frappe.get_cached_value("Account", account, "account_type")
+	return account_type in PARTY_ACCOUNT_TYPES
 
-	account_str = str(account).strip()
 
-	# 1. Match account number prefix / substring
-	for num in EMPLOYEE_ACCOUNT_NUMBERS:
-		if account_str.startswith(num) or num in account_str:
-			return True
+def throw_party_not_allowed(account, row_idx=None):
+	account_type = frappe.get_cached_value("Account", account, "account_type")
+	prefix = _("Row {0}: ").format(row_idx) if row_idx else ""
+	frappe.throw(
+		prefix
+		+ _(
+			"Party Type and Party can only be set on Receivable, Payable or Equity accounts. "
+			"Account {0} has Account Type {1}. Clear Party Type and Party on this row, "
+			"or set the correct Account Type on the account."
+		).format(frappe.bold(account), frappe.bold(account_type or _("(blank)"))),
+		title=_("Party not allowed on this account"),
+	)
 
-	# 2. Match target account names (case-insensitive)
-	lower_name = account_str.lower()
-	for name in EMPLOYEE_ACCOUNT_NAMES:
-		if name in lower_name:
-			return True
 
-	# 3. Match against Account record fields in DB
-	if getattr(frappe, "db", None):
-		try:
-			acc_data = frappe.get_cached_value(
-				"Account", account_str, ["account_number", "account_name"], as_dict=True
-			)
-			if acc_data:
-				if acc_data.get("account_number") in EMPLOYEE_ACCOUNT_NUMBERS:
-					return True
-				acc_name = (acc_data.get("account_name") or "").strip().lower()
-				for name in EMPLOYEE_ACCOUNT_NAMES:
-					if name in acc_name:
-						return True
-		except Exception:
-			pass
-
-	return False
+@frappe.whitelist()
+def get_party_required_accounts():
+	"""{account: party_type} for every account that requires a Party (used by the form script)."""
+	if not frappe.get_meta("Account").has_field(PARTY_REQUIRED_FLAG):
+		return {}
+	rows = frappe.get_all("Account", filters={PARTY_REQUIRED_FLAG: 1}, fields=["name", PARTY_TYPE_FIELD])
+	return {r.name: (r.get(PARTY_TYPE_FIELD) or "Employee") for r in rows}
 
 
 @frappe.whitelist()
 def get_account_details_and_party_type(
 	account, date, company, debit=None, credit=None, exchange_rate=None
 ):
-	"""Override for get_account_details_and_party_type.
-	Returns party_type: 'Employee' when one of the target employee accounts is selected.
+	"""Override of erpnext's get_account_details_and_party_type.
+	Sets party_type to the account's Required Party Type when one is configured.
 	"""
-	res = standard_get_account_details_and_party_type(
-		account=account,
-		date=date,
-		company=company,
-		debit=debit,
-		credit=credit,
-		exchange_rate=exchange_rate,
+	res = orig_get_account_details_and_party_type(
+		account, date, company, debit=debit, credit=credit, exchange_rate=exchange_rate
 	)
-
-	if res is None:
-		res = {}
-
-	if is_employee_target_account(account):
-		res["party_type"] = "Employee"
+	required_type = get_required_party_type(account)
+	if required_type:
+		if not res:
+			res = {}
+		res["party_type"] = required_type
+	elif res is not None and not is_party_allowed_on_account(account):
+		# Account cannot carry a party: clear any party left on the row from a previous account
+		res["party_type"] = ""
+		res["party"] = ""
 
 	return res
 
 
-_orig_validate_account_party_type = None
-_orig_journal_entry_validate_party = None
+orig_validate_account_party_type = party_module.validate_account_party_type
 
 
-def patched_validate_account_party_type(self):
-	"""Monkey-patch for validate_account_party_type in GL Entry & party module.
-	Allows party_type = 'Employee' for the designated employee accounts during submission,
-	preventing 'Party Type and Party can only be set for Receivable / Payable account' errors.
+def custom_validate_account_party_type(self):
+	"""Monkey-patched validate_account_party_type (used by GL Entry):
+	- allow the account's Required Party Type (e.g. Employee on loan / petty cash accounts),
+	- also block a party on accounts with a blank Account Type (core skips them),
+	  except Invoice Discounting entries and Repost Accounting Ledger runs (old posted
+	  entries are re-created as they are; they are cleaned up separately after review).
 	"""
 	if self.is_cancelled:
 		return
 
-	if self.party_type == "Employee" and is_employee_target_account(self.account):
+	if self.party_type and self.party and self.party_type == get_required_party_type(self.account):
 		return
 
-	if _orig_validate_account_party_type:
-		return _orig_validate_account_party_type(self)
+	if (
+		self.party_type
+		and self.party
+		and not frappe.get_cached_value("Account", self.account, "account_type")
+		and INVOICE_DISCOUNTING not in (self.voucher_type, self.against_voucher_type)
+		and not frappe.flags.through_repost_accounting_ledger
+	):
+		throw_party_not_allowed(self.account)
+
+	return orig_validate_account_party_type(self)
 
 
-def patched_journal_entry_validate_party(self):
-	"""Ensure Party Type and Party are mandatory ONLY for the 4 designated employee accounts.
-	For all other accounts (Receivable / Payable / Customer / Supplier), Party is optional
-	and saving/submitting is allowed without providing a Party.
-	"""
-	self.party_not_required = 1
-
-	for d in self.get("accounts", []):
-		account_type = frappe.get_cached_value("Account", d.account, "account_type")
-
-		if is_employee_target_account(d.account):
-			if not d.party_type:
-				d.party_type = "Employee"
-			elif d.party_type != "Employee":
-				frappe.throw(
-					_("Row {0}: Party Type must be 'Employee' for account {1}").format(
-						d.idx, frappe.bold(d.account)
-					),
-					title=_("Invalid Party Type"),
-				)
-
-			# If accounting dimension employee field exists and is set, sync to party if party not set
-			if not d.party and hasattr(d, "employee") and d.get("employee"):
-				d.party = d.get("employee")
-
-			if not d.party:
-				frappe.throw(
-					_("Row {0}: Party is mandatory for Employee account {1}").format(
-						d.idx, frappe.bold(d.account)
-					),
-					title=_("Mandatory Field Missing"),
-				)
-
-			# If accounting dimension employee field is empty, sync from party
-			if hasattr(d, "employee") and not d.get("employee"):
-				d.employee = d.party
-		else:
-			# Non-employee accounts: Party is optional.
-			# Only check account type mismatch IF both party_type and party are provided.
-			if d.party_type and d.party:
-				if (
-					account_type in ["Receivable", "Payable"]
-					and frappe.db.get_value("Party Type", d.party_type, "account_type") != account_type
-					and d.party_type != "Employee"
-				):
-					frappe.throw(
-						_("Row {0}: Account {1} and Party Type {2} have different account types").format(
-							d.idx, d.account, d.party_type
-						)
-					)
-
-
-def apply_gl_entry_patch():
-	"""Apply monkey patch to erpnext.accounts.party, gl_entry, and journal_entry."""
-	global _orig_validate_account_party_type, _orig_journal_entry_validate_party
-	import erpnext.accounts.party
-	import erpnext.accounts.doctype.gl_entry.gl_entry
-	import erpnext.accounts.doctype.journal_entry.journal_entry as je_module
-
-	if _orig_validate_account_party_type is None:
-		_orig_validate_account_party_type = erpnext.accounts.party.validate_account_party_type
-
-	erpnext.accounts.party.validate_account_party_type = patched_validate_account_party_type
-	erpnext.accounts.doctype.gl_entry.gl_entry.validate_account_party_type = (
-		patched_validate_account_party_type
-	)
-	je_module.get_account_details_and_party_type = get_account_details_and_party_type
-
-	if hasattr(je_module, "JournalEntry"):
-		if _orig_journal_entry_validate_party is None:
-			_orig_journal_entry_validate_party = je_module.JournalEntry.validate_party
-		je_module.JournalEntry.validate_party = patched_journal_entry_validate_party
-
-
-# Apply immediately when module is imported
-apply_gl_entry_patch()
+def apply_monkey_patches():
+	party_module.validate_account_party_type = custom_validate_account_party_type
+	gl_entry_module.validate_account_party_type = custom_validate_account_party_type

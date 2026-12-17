@@ -325,12 +325,16 @@ doc_events = {
         "before_cancel": "custom_addons.custom_addons.doc_events.asset_movement.cancel_asset_movements",
     },
     "Payment Entry" :{
+        "on_update": "custom_addons.custom_addons.doc_events.payment_entry.on_update",
+        "on_submit": "custom_addons.custom_addons.doc_events.payment_entry.on_submit",
+        "on_cancel": "custom_addons.custom_addons.doc_events.payment_entry.on_cancel",
         "validate": [
             "custom_addons.custom_addons.doc_events.project_dimension_validation.validate",
             "custom_addons.custom_addons.doc_events.accounting_dimension_validation.validate"         
         ]
     },
     "Sales Invoice" :{
+        "before_validate": "custom_addons.custom_addons.doc_events.sales_invoice.validate",
         "validate": [
             "custom_addons.custom_addons.doc_events.project_dimension_validation.validate",
             "custom_addons.custom_addons.doc_events.accounting_dimension_validation.validate"
@@ -388,7 +392,9 @@ doctype_js = {
             "Blanket Order": "public/js/blanket_order.js",
             "Journal Entry":"public/js/journal_entry.js",
             "Item":"public/js/item.js",
-            "Asset Movement":"public/js/asset_movement.js"
+            "Asset Movement":"public/js/asset_movement.js",
+            "Sales Invoice":"public/js/sales_invoice.js",
+            "Sales Order":"public/js/sales_order.js",
 
 }
 
@@ -454,5 +460,5 @@ depreciation_module._make_journal_entry_for_depreciation = (
     _make_journal_entry_for_depreciation
 )
 
-from custom_addons.custom_addons.override.journal_entry import apply_gl_entry_patch
-apply_gl_entry_patch()
+from custom_addons.custom_addons.override.journal_entry import apply_monkey_patches
+apply_monkey_patches()

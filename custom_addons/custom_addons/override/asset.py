@@ -233,6 +233,15 @@ def _make_journal_entry_for_depreciation(
 		credit_entry["project"] = project
 		debit_entry["project"] = project
 
+	department = get_asset_department(asset.name)
+	if department:
+		if hasattr(je, "department"):
+			je.department = department
+		elif hasattr(je, "custom_department"):
+			je.custom_department = department
+		credit_entry["department"] = department
+		debit_entry["department"] = department
+
 	je.append("accounts", credit_entry)
 	je.append("accounts", debit_entry)
 
