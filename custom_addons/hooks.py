@@ -254,6 +254,14 @@ override_doctype_class = {
 }
 
 doc_events = {
+    "Supplier": {
+        "before_rename": "custom_addons.custom_addons.doc_events.party_merge.before_rename",
+        "after_rename": "custom_addons.custom_addons.doc_events.party_merge.after_rename",
+    },
+    "Customer": {
+        "before_rename": "custom_addons.custom_addons.doc_events.party_merge.before_rename",
+        "after_rename": "custom_addons.custom_addons.doc_events.party_merge.after_rename",
+    },
     "Material Request": {
         "validate": "custom_addons.custom_addons.doc_events.material_request_dimensions.validate_item_dimensions",
     },
