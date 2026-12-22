@@ -26,3 +26,4 @@ custom_addons.custom_addons.patches.add_advance_retention_fields
 custom_addons.custom_addons.patches.delete_item_accounting_depends_on
 custom_addons.custom_addons.patches.add_department_cost_center
 custom_addons.purchasing_kpi.patches.seed_evaluation_questions
+custom_addons.custom_addons.patches.setup_asset_repair_from_material_issue

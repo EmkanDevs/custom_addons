@@ -246,6 +246,10 @@ override_whitelisted_methods = {
     "erpnext.buying.doctype.request_for_quotation.request_for_quotation.make_supplier_quotation_from_rfq":"custom_addons.custom_addons.override.request_for_quotation.make_supplier_quotation_from_rfq",
     "erpnext.accounts.doctype.journal_entry.journal_entry.get_account_details_and_party_type": "custom_addons.custom_addons.override.journal_entry.get_account_details_and_party_type",
     "erpnext.assets.doctype.asset.asset.make_asset_movement": "custom_addons.custom_addons.override.asset.make_asset_movement",
+    # Stock Entry from a Material Request fetches the Project.
+    "erpnext.stock.doctype.material_request.material_request.make_stock_entry": "custom_addons.custom_addons.override.material_request.make_stock_entry",
+    # Asset Repair: a linked Purchase Invoice adds its Net Total to the Repair Cost.
+    "erpnext.assets.doctype.asset_repair.asset_repair.get_repair_cost_for_purchase_invoice": "custom_addons.custom_addons.asset_repair.repair.get_repair_cost_for_purchase_invoice",
 }
 
 override_doctype_class = {
@@ -364,6 +368,19 @@ doc_events = {
     },
     "Stock Entry": {
         "validate": "custom_addons.custom_addons.doc_events.stock_entry.validate",
+        # Automatic Asset Repair from a Material Issue row that has an Asset.
+        "on_submit": "custom_addons.custom_addons.asset_repair.material_issue.on_submit",
+        "before_cancel": "custom_addons.custom_addons.asset_repair.material_issue.before_cancel",
+        "on_cancel": "custom_addons.custom_addons.asset_repair.material_issue.on_cancel",
+    },
+    "Asset Repair": {
+        "validate": "custom_addons.custom_addons.asset_repair.repair.validate",
+        "after_insert": "custom_addons.custom_addons.asset_repair.repair.after_insert",
+        "on_trash": "custom_addons.custom_addons.asset_repair.repair.on_trash",
+        "on_update": "custom_addons.custom_addons.asset_repair.repair.keep_asset_out_of_order",
+        "on_submit": "custom_addons.custom_addons.asset_repair.repair.keep_asset_out_of_order",
+        "on_cancel": "custom_addons.custom_addons.asset_repair.repair.keep_asset_out_of_order",
+        "after_delete": "custom_addons.custom_addons.asset_repair.repair.keep_asset_out_of_order",
     },
     
     
@@ -403,6 +420,7 @@ doctype_js = {
             "Asset Movement":"public/js/asset_movement.js",
             "Sales Invoice":"public/js/sales_invoice.js",
             "Sales Order":"public/js/sales_order.js",
+            "Asset Repair":"public/js/asset_repair.js",
 
 }
 
